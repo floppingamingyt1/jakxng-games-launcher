@@ -1,0 +1,79 @@
+{
+  "name": "jakxng-games-launcher",
+  "productName": "Jakxng Games Launcher",
+  "version": "0.1.0",
+  "description": "Download and play Jakxng games as apps.",
+  "main": "main.js",
+  "author": "Jakxng",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "prepare-ui": "node scripts/prepare-ui.js",
+    "start": "node scripts/prepare-ui.js && electron .",
+    "dist": "node scripts/prepare-ui.js && electron-builder --win --publish never",
+    "test": "node --test test/offline.test.js test/installer.test.js test/gameserve.test.js test/updater.test.js",
+    "test:ui": "node test/bridge.test.js && node test/update-ui.test.js && node test/ui.test.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.jakxng.gameslauncher",
+    "productName": "Jakxng Games Launcher",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "offline.js",
+      "gamepreload.js",
+      "gameserve.js",
+      "config.json",
+      "zip.js",
+      "download.js",
+      "installer.js",
+      "updater.js",
+      "ui/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "artifactName": "Jakxng-Games-Launcher-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Jakxng-Games-Launcher-Portable-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "floppingamingyt1",
+        "repo": "jakxng-games-launcher",
+        "releaseType": "release"
+      }
+    ]
+  }
+}
