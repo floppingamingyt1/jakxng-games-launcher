@@ -54,13 +54,16 @@
             "x64"
           ]
         }
-      ],
-      "artifactName": "Jakxng-Games-Launcher-${version}-${target}.${ext}"
+      ]
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "perMachine": false
+      "perMachine": false,
+      "artifactName": "Jakxng-Games-Launcher-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Jakxng-Games-Launcher-Portable-${version}.${ext}"
     }
   }
 }
