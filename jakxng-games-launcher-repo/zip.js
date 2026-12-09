@@ -1,0 +1,132 @@
+// A small, strict zip reader/extractor (no dependencies). Supports stored + deflate, zip64, utf-8 names.
+// Built to be safe with zips you didn't make yourself: no path escapes, no links, no bombs, CRC checked.
+const fs = require('fs'), fsp = fs.promises, path = require('path'), zlib = require('zlib'), { Transform } = require('stream');
+
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crcUpdate(crc, buf) { let c = crc ^ 0xffffffff; for (let i = 0; i < buf.length; i++) c = CRC[(c ^ buf[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+
+class ZipError extends Error { constructor(code, msg) { super(msg || code); this.code = code; } }
+
+async function readAt(fh, pos, len) {
+  const b = Buffer.alloc(len); let off = 0;
+  while (off < len) { const { bytesRead } = await fh.read(b, off, len - off, pos + off); if (!bytesRead) throw new ZipError('zip_truncated', 'The zip file is cut short.'); off += bytesRead; }
+  return b;
+}
+const u64 = (b, o) => { const v = b.readBigUInt64LE(o); if (v > BigInt(Number.MAX_SAFE_INTEGER)) throw new ZipError('zip_bad', 'Zip numbers too large.'); return Number(v); };
+
+async function listEntries(file) {
+  const fh = await fsp.open(file, 'r');
+  try {
+    const size = (await fh.stat()).size;
+    if (size < 22) throw new ZipError('zip_bad', 'That is not a zip file.');
+    const tailLen = Math.min(size, 65557), tail = await readAt(fh, size - tailLen, tailLen);
+    let e = -1; for (let i = tail.length - 22; i >= 0; i--) if (tail.readUInt32LE(i) === 0x06054b50) { e = i; break; }
+    if (e < 0) throw new ZipError('zip_bad', 'That is not a zip file.');
+    let count = tail.readUInt16LE(e + 10), cdSize = tail.readUInt32LE(e + 12), cdOff = tail.readUInt32LE(e + 16);
+    if (count === 0xffff || cdSize === 0xffffffff || cdOff === 0xffffffff) {
+      const locPos = size - tailLen + e - 20;
+      if (locPos < 0) throw new ZipError('zip_bad', 'Bad zip64 data.');
+      const loc = await readAt(fh, locPos, 20);
+      if (loc.readUInt32LE(0) !== 0x07064b50) throw new ZipError('zip_bad', 'Bad zip64 data.');
+      const rec = await readAt(fh, u64(loc, 8), 56);
+      if (rec.readUInt32LE(0) !== 0x06064b50) throw new ZipError('zip_bad', 'Bad zip64 data.');
+      count = u64(rec, 32); cdSize = u64(rec, 40); cdOff = u64(rec, 48);
+    }
+    if (cdSize > 256 * 1024 * 1024 || cdOff + cdSize > size) throw new ZipError('zip_bad', 'The zip file index is damaged.');
+    const cd = await readAt(fh, cdOff, cdSize), out = []; let p = 0;
+    for (let i = 0; i < count; i++) {
+      if (p + 46 > cd.length || cd.readUInt32LE(p) !== 0x02014b50) throw new ZipError('zip_bad', 'The zip file index is damaged.');
+      const madeBy = cd.readUInt16LE(p + 4), flags = cd.readUInt16LE(p + 8), method = cd.readUInt16LE(p + 10), crc = cd.readUInt32LE(p + 16);
+      let csize = cd.readUInt32LE(p + 20), usize = cd.readUInt32LE(p + 24);
+      const nl = cd.readUInt16LE(p + 28), xl = cd.readUInt16LE(p + 30), cl = cd.readUInt16LE(p + 32), extAttr = cd.readUInt32LE(p + 38);
+      let off = cd.readUInt32LE(p + 42);
+      if (p + 46 + nl + xl + cl > cd.length) throw new ZipError('zip_bad', 'The zip file index is damaged.');
+      const name = cd.toString('utf8', p + 46, p + 46 + nl);
+      let x = p + 46 + nl; const xe = x + xl;
+      while (x + 4 <= xe) {
+        const id = cd.readUInt16LE(x), sz = cd.readUInt16LE(x + 2);
+        if (id === 1) { let q = x + 4; if (usize === 0xffffffff) { usize = u64(cd, q); q += 8; } if (csize === 0xffffffff) { csize = u64(cd, q); q += 8; } if (off === 0xffffffff) off = u64(cd, q); }
+        x += 4 + sz;
+      }
+      const unixMode = (madeBy >> 8) === 3 ? (extAttr >>> 16) : 0;
+      out.push({ name, flags, method, crc, csize, usize, off, unixMode });
+      p += 46 + nl + xl + cl;
+    }
+    return out;
+  } finally { await fh.close(); }
+}
+
+const BAD_NAME = /[<>:"|?*\x00-\x1f]/, RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
+function cleanName(raw) {
+  const n = String(raw).replace(/\\/g, '/');
+  if (!n || n.startsWith('/') || /^[A-Za-z]:/.test(n)) throw new ZipError('zip_unsafe', `Unsafe file name in the zip: ${raw}`);
+  const parts = n.split('/').filter((s, i, a) => s !== '' || i === a.length - 1);
+  const segs = parts.filter(s => s !== '');
+  for (const s of segs) {
+    if (s === '.' || s === '..' || BAD_NAME.test(s) || RESERVED.test(s) || /[. ]$/.test(s)) throw new ZipError('zip_unsafe', `Unsafe file name in the zip: ${raw}`);
+  }
+  return { segs, isDir: n.endsWith('/') };
+}
+
+// If everything sits inside one wrapper folder (a zipped folder), return its name so it can be removed.
+function wrapperDir(items) {
+  const files = items.filter(i => !i.isDir); if (!files.length) return null;
+  if (files.some(i => i.segs.length < 2)) return null;
+  const first = files[0].segs[0];
+  return files.every(i => i.segs[0] === first) && items.every(i => i.segs[0] === first) ? first : null;
+}
+
+async function extractZip(file, dest, { signal, onProgress, maxTotal = 40 * 1024 ** 3, maxFiles = 200000, stripWrapper = true } = {}) {
+  const entries = await listEntries(file);
+  if (entries.length > maxFiles) throw new ZipError('zip_bad', 'The zip has too many files.');
+  const items = entries.map(e => ({ e, ...cleanName(e.name) }));
+  const strip = stripWrapper ? wrapperDir(items) : null;
+  let total = 0;
+  for (const { e, isDir } of items) {
+    if (e.flags & 1) throw new ZipError('zip_encrypted', 'The zip is password protected.');
+    if (!isDir && e.method !== 0 && e.method !== 8) throw new ZipError('zip_method', 'The zip uses an unsupported compression.');
+    const t = e.unixMode & 0o170000; if (t === 0o120000) throw new ZipError('zip_unsafe', 'The zip contains a link, which is not allowed.');
+    if (!isDir && e.usize > maxTotal) throw new ZipError('zip_big', 'The zip is too large.');
+    total += e.usize; if (total > maxTotal) throw new ZipError('zip_big', 'The zip unpacks to too much data.');
+  }
+  await fsp.mkdir(dest, { recursive: true });
+  const root = path.resolve(dest); let done = 0;
+  const fh = await fsp.open(file, 'r');
+  try {
+    for (const it of items) {
+      if (signal && signal.aborted) throw new ZipError('cancelled', 'Cancelled.');
+      let segs = it.segs; if (strip) segs = segs.slice(1);
+      if (!segs.length) continue;
+      const target = path.resolve(root, ...segs);
+      if (target !== root && !target.startsWith(root + path.sep)) throw new ZipError('zip_unsafe', `Unsafe file name in the zip: ${it.e.name}`);
+      if (it.isDir) { await fsp.mkdir(target, { recursive: true }); continue; }
+      await fsp.mkdir(path.dirname(target), { recursive: true });
+      const e = it.e, lh = await readAt(fh, e.off, 30);
+      if (lh.readUInt32LE(0) !== 0x04034b50) throw new ZipError('zip_bad', 'The zip file is damaged.');
+      const start = e.off + 30 + lh.readUInt16LE(26) + lh.readUInt16LE(28);
+      await new Promise((resolve, reject) => {
+        let written = 0, crc = 0, finished = false;
+        const out = fs.createWriteStream(target);
+        const check = new Transform({
+          transform(chunk, _enc, cb) {
+            written += chunk.length;
+            if (written > e.usize) return cb(new ZipError('zip_bad', 'A file in the zip is larger than it says (possible zip bomb).'));
+            crc = crcUpdate(crc, chunk); done += chunk.length; if (onProgress) onProgress(done, total); cb(null, chunk);
+          },
+          flush(cb) { if (written !== e.usize) return cb(new ZipError('zip_bad', 'A file in the zip is incomplete.')); if (crc !== e.crc) return cb(new ZipError('zip_crc', `A file in the zip is damaged: ${it.e.name}`)); cb(); }
+        });
+        const fail = err => { if (finished) return; finished = true; src.destroy(); out.destroy(); reject(err); };
+        const src = e.csize === 0 ? require('stream').Readable.from([]) : fs.createReadStream(file, { start, end: start + e.csize - 1 });
+        src.on('error', fail); check.on('error', fail); out.on('error', fail);
+        out.on('finish', () => { if (!finished) { finished = true; resolve(); } });
+        if (signal) signal.addEventListener('abort', () => fail(new ZipError('cancelled', 'Cancelled.')), { once: true });
+        let s = src;
+        if (e.method === 8) { const inf = zlib.createInflateRaw(); inf.on('error', fail); s = src.pipe(inf); }
+        s.pipe(check).pipe(out);
+      });
+    }
+  } finally { await fh.close(); }
+  return { files: items.filter(i => !i.isDir).length, bytes: done, strippedWrapper: strip };
+}
+
+module.exports = { listEntries, extractZip, ZipError, cleanName, crcUpdate };
