@@ -1,0 +1,171 @@
+const { app, BrowserWindow, protocol, net, ipcMain, shell, session, Menu, safeStorage } = require('electron');
+const offline = require('./offline');
+const installer = require('./installer');
+const gameserve = require('./gameserve');
+const { Readable } = require('stream');
+const path = require('path'), fs = require('fs'), { pathToFileURL } = require('url');
+
+/* ---- folders: everything lives inside "Jakxng Games Launcher" ---- */
+const ROOT = path.join(app.getPath('documents'), 'Jakxng Games Launcher');
+const DIRS = { root: ROOT, games: path.join(ROOT, 'Games'), captures: path.join(ROOT, 'Captures') };
+const DOWNLOADS = path.join(ROOT, '.downloads');
+let CONFIG = {}; try { CONFIG = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8')); } catch (e) {}
+if (/YOURNAME/.test(CONFIG.downloadUrl || '')) CONFIG.downloadUrl = '';   // not filled in yet
+const UI = path.join(__dirname, 'ui');
+
+/* serve files from a base folder, never outside it */
+function safeJoin(base, rel) {
+  const p = path.normalize(path.join(base, decodeURIComponent(rel)));
+  return p === base || p.startsWith(base + path.sep) ? p : null;
+}
+
+protocol.registerSchemesAsPrivileged([{
+  scheme: 'jgl', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true }
+}]);
+
+
+/* ---- offline pass: who signed in, and when the server last confirmed it ---- */
+const PASS_FILE = () => path.join(app.getPath('userData'), 'offline-pass.bin');
+function readPass() {
+  try {
+    const raw = fs.readFileSync(PASS_FILE());
+    const txt = safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(raw) : raw.toString('utf8');
+    const p = JSON.parse(txt);
+    return p && typeof p === 'object' ? p : null;
+  } catch (e) { return null; }       // missing, damaged or from another Windows account: treated as "no pass"
+}
+function writePass(p) {
+  try {
+    if (!p) { fs.rmSync(PASS_FILE(), { force: true }); return; }
+    const txt = JSON.stringify(p);
+    fs.writeFileSync(PASS_FILE(), safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(txt) : Buffer.from(txt, 'utf8'));
+  } catch (e) { console.error('could not save the offline pass', e); }
+}
+
+/* heavy games: use the fast graphics card, allow lots of memory, never pause audio or timers */
+for (const [k, v] of [['ignore-gpu-blocklist'], ['enable-gpu-rasterization'], ['enable-zero-copy'], ['force_high_performance_gpu'], ['disable-renderer-backgrounding'], ['autoplay-policy', 'no-user-gesture-required'], ['js-flags', '--max-old-space-size=4096']]) app.commandLine.appendSwitch(k, v);
+
+if (!app.requestSingleInstanceLock()) app.quit();
+
+let win = null;
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1280, height: 800, minWidth: 900, minHeight: 600, backgroundColor: '#121214', show: false,
+    title: 'Jakxng Games Launcher', autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, spellcheck: false }
+  });
+  Menu.setApplicationMenu(null);
+  win.once('ready-to-show', () => win.show());
+  win.loadURL('jgl://app/index.html');
+  // links to other websites open in the normal browser; the app window only ever shows our own pages
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('jgl://')) { e.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url); } });
+  win.webContents.on('before-input-event', (e, i) => { if (i.type === 'keyDown' && i.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); } });
+}
+
+app.whenReady().then(() => {
+  Object.values(DIRS).forEach(d => fs.mkdirSync(d, { recursive: true }));
+  installer.cleanupStale(DIRS.games);   // finish or undo anything a crash left half done
+
+  // jgl://app/...  -> the launcher page      jgl://g<hash>/current/...  -> one installed game (each game has its own address)
+  protocol.handle('jgl', async req => {
+    const u = new URL(req.url);
+    if (u.hostname === 'app') {
+      const file = safeJoin(UI, u.pathname === '/' ? '/index.html' : u.pathname);
+      if (!file || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return new Response('Not found', { status: 404 });
+      return net.fetch(pathToFileURL(file).toString());
+    }
+    const file = await gameserve.resolveFile(DIRS.games, u.hostname, u.pathname);
+    if (!file) return new Response('Not found', { status: 404 });
+    try {
+      const r = await gameserve.respond(file, req.headers.get('range'), req.method);
+      return new Response(r.stream ? Readable.toWeb(r.stream) : null, { status: r.status, headers: r.headers });
+    } catch (e) { return new Response('Error', { status: 500 }); }
+  });
+
+  // let our own pages use the camera, microphone, screen capture and fullscreen
+  const ok = new Set(['media', 'display-capture', 'fullscreen', 'clipboard-read', 'clipboard-sanitized-write', 'notifications', 'gamepad']);
+  const gameOk = new Set(['fullscreen', 'pointerLock', 'gamepad', 'clipboard-sanitized-write']);   // games get fewer: no camera, microphone or screen
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => { const url = wc.getURL(); cb(url.startsWith('jgl://app/') ? ok.has(perm) : url.startsWith('jgl://') ? gameOk.has(perm) : false); });
+
+  // sign-in state for offline play (see offline.js)
+  ipcMain.handle('jgl:auth:verified', (_e, user) => {
+    if (!user || !user.uid) return offline.evaluate(null, Date.now(), true);
+    writePass(offline.verified(readPass(), user, Date.now()));
+    return { state: 'online' };
+  });
+  ipcMain.handle('jgl:auth:cleared', () => { writePass(null); return { state: 'none' }; });
+  ipcMain.handle('jgl:auth:status', (_e, online) => {
+    const now = Date.now();
+    const pass = readPass();
+    const r = offline.evaluate(pass, now, !!online);
+    if (pass && r.state !== 'clock') writePass(offline.touch(pass, now));   // remember the latest time seen
+    return r;
+  });
+  ipcMain.handle('jgl:info', () => ({ version: app.getVersion(), platform: process.platform, downloadUrl: CONFIG.downloadUrl || '', ...DIRS }));
+  ipcMain.handle('jgl:openFolder', (_e, which) => { const d = DIRS[which]; if (d) return shell.openPath(d); });
+  ipcMain.handle('jgl:fullscreen', () => { win.setFullScreen(!win.isFullScreen()); return win.isFullScreen(); });
+  /* ---- games: only our own launcher page may ask for these ---- */
+  const fromApp = e => { try { return !!e.senderFrame && e.senderFrame.url.startsWith('jgl://app/'); } catch { return false; } };
+  const send = (ch, p) => { if (win && !win.isDestroyed()) win.webContents.send(ch, p); };
+  ipcMain.handle('jgl:installed', e => (fromApp(e) ? installer.listInstalled(DIRS.games) : []));
+  ipcMain.handle('jgl:games:install', async (e, o) => {
+    if (!fromApp(e)) return { ok: false, code: 'denied', message: 'Not allowed.' };
+    let last = 0;
+    try {
+      const rec = await installer.installGame({
+        gamesDir: DIRS.games, tmpDir: DOWNLOADS, launcherVersion: app.getVersion(),
+        opts: { id: o && o.id, title: o && o.title, version: o && o.version, entry: o && o.entry, builds: o && o.builds, token: o && o.token, downloadUrl: CONFIG.downloadUrl },
+        onProgress: p => { const now = Date.now(); if (now - last > 120 || p.phase === 'finish') { last = now; send('jgl:games:progress', p); } }
+      });
+      return { ok: true, rec };
+    } catch (err) { return { ok: false, code: err.code || 'error', message: err.message || 'Something went wrong.' }; }
+  });
+  /* ---- playing: every game opens in its own window ---- */
+  const running = new Map();            // game id -> { win, auth }
+  let launcherAuth = null;              // who is signed in (handed to games on request)
+  const clean = v => (v && typeof v === 'object' ? { userId: String(v.userId || ''), username: String(v.username || ''), accessToken: String(v.accessToken || '') } : null);
+  ipcMain.handle('jgl:games:play', async (e, o) => {
+    if (!fromApp(e)) return { ok: false, message: 'Not allowed.' };
+    const id = String(o && o.id || '');
+    const rec = (await installer.listInstalled(DIRS.games)).find(r => r.id === id);
+    if (!rec) return { ok: false, message: 'This game is not installed.' };
+    launcherAuth = clean(o.auth) || launcherAuth;
+    const have = running.get(id); if (have && !have.win.isDestroyed()) { have.win.show(); have.win.focus(); return { ok: true, already: true }; }
+    gameserve.forgetHosts();
+    const host = gameserve.hostFor(id);
+    const gw = new BrowserWindow({
+      width: 1280, height: 760, minWidth: 640, minHeight: 400, backgroundColor: '#000000', show: false, title: rec.title || 'Game', autoHideMenuBar: true,
+      webPreferences: { preload: path.join(__dirname, 'gamepreload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required', additionalArguments: ['--jgl-game=' + id] }
+    });
+    gw.setMenu(null);
+    running.set(id, { win: gw });
+    gw.once('ready-to-show', () => gw.show());
+    // a game only ever shows its own pages; other sites open in the normal browser
+    gw.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+    gw.webContents.on('will-navigate', (ev, url) => { if (!url.startsWith('jgl://' + host + '/')) { ev.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url); } });
+    gw.webContents.on('before-input-event', (ev, i) => { if (i.type === 'keyDown' && i.key === 'F11') { gw.setFullScreen(!gw.isFullScreen()); ev.preventDefault(); } });
+    gw.on('closed', () => { running.delete(id); send('jgl:games:closed', { id }); });
+    gw.loadURL(`jgl://${host}/current/${rec.entry.split('/').map(encodeURIComponent).join('/')}?launcher=1`);
+    return { ok: true };
+  });
+  ipcMain.handle('jgl:games:running', e => (fromApp(e) ? [...running.keys()] : []));
+  ipcMain.handle('jgl:games:auth', (e, a) => {                       // the launcher forwards sign-in changes (token refresh, log out)
+    if (!fromApp(e)) return false;
+    launcherAuth = clean(a);
+    for (const { win: w } of running.values()) if (!w.isDestroyed()) w.webContents.send('jgl:game:auth', launcherAuth);
+    return true;
+  });
+  ipcMain.handle('jgl:game:getauth', e => { const url = e.senderFrame && e.senderFrame.url || ''; return url.startsWith('jgl://g') ? launcherAuth : null; });
+  ipcMain.handle('jgl:games:cancel', (e, id) => fromApp(e) && installer.cancelInstall(String(id)));
+  ipcMain.handle('jgl:games:uninstall', async (e, id) => {
+    if (!fromApp(e)) return { ok: false, code: 'denied', message: 'Not allowed.' };
+    try { await installer.uninstallGame({ gamesDir: DIRS.games, id: String(id) }); return { ok: true }; }
+    catch (err) { return { ok: false, code: err.code || 'error', message: err.message }; }
+  });
+
+  createWindow();
+  app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
+});
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
