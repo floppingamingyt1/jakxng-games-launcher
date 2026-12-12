@@ -1,1 +1,120 @@
-# jakxng-games-launcher
+# Jakxng Games Launcher (desktop app)
+
+The launcher page is `web/index.html` (the original look). `npm start` copies it to `ui/`, bundles the Supabase
+library so it works offline, and opens it in a desktop window at `jgl://app/index.html`.
+
+## Run it
+    npm install
+    npm start
+
+## Build the Windows installer
+    npm run dist          # makes dist/*.exe (the Windows installer, named Jakxng-Games-Launcher-Setup.exe)
+or push a tag like `v0.1.0` and GitHub Actions builds it and attaches the .exe files to the release.
+
+## Folders
+Everything is created inside `Documents/Jakxng Games Launcher/`:
+- `Games/`     installed games (each in its own folder with a `game.json`), served at `jgl://game/<id>/`
+- `Captures/`  screenshots and clips
+
+## From the page
+`window.jakxngApp` exists only inside the app: `isApp`, `info()`, `openFolder('root'|'games'|'captures')`, `installed()`, `toggleFullscreen()`.
+
+## Offline play (step 1)
+- The page bridge (`extra/app-bridge.js`) asks Supabase to confirm the login whenever the app is online and tells the app.
+- The app keeps an encrypted offline pass (`offline-pass.bin` in the app's data folder) with who signed in and when.
+- Offline: 7 days of play since the last confirmation. Days 5 to 7 show an orange warning. After that, or if the computer clock was moved back, or if nobody has signed in, the page is locked until the player goes online.
+- The rules are in `offline.js`. Tests: `npm test` (rules) and `node test/bridge.test.js` (page behaviour, needs Playwright).
+
+
+## Installing games (step 5)
+- Set your Worker's address in **config.json** (`downloadUrl`) before building. Until then, Install says the download service is not set up.
+- The launcher lists only games whose **Available on** is *Launcher* or *Both* and that have a **published build** (admin panel > Launcher).
+- Install: checks free space, downloads from the Worker (resumes if interrupted), checks the checksum, unpacks to a temporary folder, then swaps it in. A failed update leaves the old version playable.
+- Games live in `Documents/Jakxng Games Launcher/Games/<game id>/current/`. Partial downloads are kept in `.downloads` so they can resume.
+- `npm test` runs the rule tests (offline play, zip safety, downloads, installs). `npm run test:ui` runs the page tests in a browser.
+
+## Playing (step 6)
+- Play opens the game in its **own window** (F11 = fullscreen). Closing the window ends the play session and records the playtime.
+- Each game has its own address (`jgl://g<hash>/current/...`), so games cannot read each other's files, saves or storage. Only the game's own folder is reachable.
+- Games run with cross-origin isolation (SharedArrayBuffer and multi-threaded WebAssembly work), file serving supports Range requests (video/audio seeking, big models), and the window is not throttled in the background.
+- A game can tell it's in the launcher: `window.jakxngGame` exists (`inLauncher`, `getAuth()` -> `{userId, username, accessToken}`, `onAuth(cb)`), and the page address has `?launcher=1`. Use either to load the HD assets.
+- Games get fullscreen, pointer lock, gamepad and clipboard-write. Camera, microphone and screen capture are refused.
+
+
+## Self-updating (step 7)
+- The installed app checks the newest GitHub release 20 seconds after it opens and every 4 hours, downloads a newer version quietly in the background, and shows **Restart to update**. If the player ignores it, it installs when they close the launcher. It won't restart while a game window is open.
+- To publish an update: create a release with a tag like `v0.2.1` on the launcher repo. The workflow uses the tag as the version and attaches the installer, `latest.yml` and the `.blockmap` file. The release must be public and not a draft. `latest.yml` is what the apps look at, so never delete it from a release.
+- The launcher repo must be **public** (the app reads releases without a key). Never put a secret in it.
+- **Minimum version:** `launcher-update-setup.sql` adds the `min_version` setting in `site_settings`. Set it to `{"version":"0.2.0","message":"..."}` and every launcher older than that is locked on an "Update required" screen until it updates. The last value is remembered, so it also applies offline.
+- Per-game minimums (`min_launcher` on a build) are separate and are checked by the Worker when installing.
+- Versions 0.1.0 and earlier have no updater, so install the first updatable version by hand once.
+
+## Download link for the website
+The installer has no version in its name, so this address always gives players the newest one:
+`https://github.com/floppingamingyt1/jakxng-games-launcher/releases/latest/download/Jakxng-Games-Launcher-Setup.exe`
+It only works once a release built with this setup exists (older releases used versioned names). Releases marked "pre-release" or "draft" are not counted as the latest.
+
+## Captures (screenshots)
+
+- Press **F12** in the launcher or in any game window. A PNG is saved to `Documents/Jakxng Games Launcher/Captures/<game>/<game> - <date time>.png` and a small notification appears.
+- Open the gallery from the account menu (top right), **Captures**. It lists everything in that folder, newest first, with a filter by game, **Show in folder** and **Delete**.
+- Put pictures in a game's folder by hand and they show up too (png, jpg, webp, and webm/mp4 clips).
+- Screenshots only for now. Recording game windows is not built.
+
+## Fonts
+
+The Inter font is bundled in `assets/fonts` (SIL Open Font License, see `OFL.txt`), so the launcher looks the same offline. The seasonal holiday fonts still need internet and fall back to a system font without it.
+
+## Home screen
+
+The launcher opens on the **Library**: every game you can play, with the ones installed on this computer first. Click an installed game to start it straight away. Click one that isn't installed to see its Install button. The Store tab is still there.
+
+## Admin panel
+
+Admins get the same full-screen dashboard as the website: Overview, Games, Launcher builds, Banner, Analytics, Team, Appearance and Site. Open it from Settings, then Admin panel. The Launcher builds page is where you add a zip build and set the lowest allowed launcher version.
+
+## Web games
+
+The **Web games** tab (under Library) lists games set to "Website" in the admin panel. Press Play and the game runs inside the launcher's player, no install. Playtime counts toward your account like on the website. Press Esc to leave full screen, then Back to return. Web games need the internet. Launcher games (set to "Launcher") are installed and show in the Library instead.
+
+## Offline
+
+The launcher saves the last game list it loaded. With no internet it opens on that saved list, with a note, and installed games still start (within the 7 day offline limit). Web games need the internet: with no connection the Web games tab says so and Play shows a message instead of opening.
+
+## Website, launcher, or both
+
+In the admin panel, **Edit** a game and pick **Available on**:
+- **Website**: plays in a browser and shows in the launcher's Web games tab.
+- **Launcher app**: installed from a zip (Launcher builds). It shows in the Library. It has no web link or file.
+- **Both**: one game with two versions. The web version (a link or an uploaded .html file) plays on the website and in Web games. The desktop version (the zip) installs from the Library. Edit the web version with **Edit** or **New web version**, and the desktop version with **Desktop builds**.
+
+For the web version you can switch between a **link to a hosted game** and an **uploaded .html file** at any time from Edit. Switching publishes a new version, and the old uploaded file is removed.
+
+## Tray and start with Windows
+- A tray icon (the yellow Jakxng tile) sits by the clock. Click it to open the launcher. Right-click for Open, Downloads, Start with Windows, Keep running in the tray, and Quit. Hovering shows the current download and its speed.
+- **Closing the window hides it to the tray** (so downloads keep going). The first time, a note says so. Turn it off in Settings > Launcher app, or in the tray menu. Quit from the tray menu to really exit. If Windows is shutting down, the launcher never blocks it.
+- **Start with Windows** is off until you turn it on. It then opens quietly in the tray (`--hidden`) at sign-in. It only exists in the installed app: not in `npm start`, and not in the portable exe (which runs from a temporary folder). If you switch it off in Windows (Task Manager > Startup), the launcher notices on its next start.
+- A desktop notification says when a download finishes, only if the launcher is not in front. Settings are saved in `settings.json` in the app's data folder.
+
+## Downloads
+- Every install and update goes into one queue, shown on the **Downloads** page in the left bar (a badge counts what is still going). One game downloads at a time. Each row has **Pause / Resume**, **Cancel**, and **Download next** (move a waiting game to the front), plus speed and time left. Pause all / Resume all are at the top. Finished downloads stay listed until you press Clear.
+- **Pause keeps the partly downloaded files**, so Resume carries on. Cancel deletes them (after asking, if it is well under way).
+- A download that stopped because the launcher could not reach the server is retried by itself when the connection comes back. Other failures show their reason with a Try again button. Signing out pauses everything.
+- The queue lives in memory. If the launcher is quit, running downloads stop and their partial files stay, so pressing Install again carries on from where it was.
+
+## Smaller updates
+When a game is already installed and the new version is a single zip, the launcher does not download the whole zip.
+1. It asks the file host for the end of the zip (its file list, a few KB), by byte range.
+2. It compares that list with what is installed (a `manifest.json` written at install; older installs are scanned once).
+3. It downloads only the files that changed, links the unchanged ones from the old folder (instant, no extra disk space; copies if the drive cannot link), builds the new version beside the old one, then swaps. A failure never touches the installed game.
+- You still upload **one full game zip** each time. Nothing changes in the admin panel.
+- It falls back to the normal full download when the file host does not support byte ranges, when more than 60% of the zip changed, when the zip is not the size the admin panel says, or when anything about the zip looks wrong. A missing or cut-short local file is simply fetched again (this also repairs an install).
+- **Integrity:** a normal download is checked against the zip's SHA-256. A smaller update never holds the whole zip, so it checks each file's CRC-32 and size against the zip's file list instead, and checks the zip's total size against the admin panel. CRC-32 catches damage and wrong files but is not a defence against someone who can swap the zip itself; the download link is private and HTTPS, as for full downloads.
+- Not covered: a game file changed on disk **without changing its size** is only noticed on installs that have no manifest (they are scanned), not on later ones.
+
+## Admin tools
+- **Publish tool** (`tools/publish-game.js`): `node tools/publish-game.js "path/to/game" --version 1.0.1 --repo you/games --notes "What's new"` zips the folder (skipping .git and junk), re-opens the zip to check it, uploads it to a release in your private games repo and prints one `JGL-PUBLISH {...}` line. Paste that line into Admin > Launcher builds > Add build > "Paste from the publish tool". Needs Node 18+ and a GitHub token with Contents: Read and write (`--token` or `GITHUB_TOKEN`). Run it with `--help` for all options. A single file must be under 4 GB and the zip under 4 GB.
+- **Games repo workflow** (`tools/publish-game.workflow.yml`): copy it to `.github/workflows/` in the private games repo, plus `tools/publish-game.js`, and run it from the Actions tab. Not yet run on GitHub.
+- **Stats**: the app records one row in `launcher_installs` for each finished install, update or failure (no cancels, no offline pauses). Admin > Overview and Launcher builds show totals, a daily chart and a per-version table; Manage > Activity shows one game. Needs the newest `launcher-everything.sql`.
+- **Release notes**: the "What's new" text of a build shows on the game's page and can be edited later from Admin. For the launcher itself, the build workflow asks GitHub to write the release notes; edit the release description on GitHub to change what players see in the update prompt.
+- **Manage page**: Admin > Games > Manage is one page per game with Overview, Web, Desktop and Activity.

@@ -1,0 +1,42 @@
+# Put this file in your PRIVATE games repo at  .github/workflows/publish-game.yml
+# and copy publish-game.js into the same repo at  tools/publish-game.js
+#
+# Your game folders live in the repo (for example  siege/index.html, siege/assets/...).
+# To publish: GitHub > Actions > "Publish a launcher game" > Run workflow, then fill in the folder, version and notes.
+# The result (one JGL-PUBLISH line) appears at the bottom of the run page. Paste it into the admin panel.
+#
+# NOTE: this workflow has not been run on GitHub yet. If a step fails, copy the first red error line.
+name: Publish a launcher game
+on:
+  workflow_dispatch:
+    inputs:
+      folder:   { description: 'Game folder in this repo (for example siege)', required: true }
+      version:  { description: 'Version, three numbers (for example 1.0.1)', required: true }
+      name:     { description: 'Zip name start (optional, default is the folder name)', required: false }
+      entry:    { description: 'Start file (default index.html)', required: false, default: 'index.html' }
+      notes:    { description: "What's new (max 600 characters)", required: false }
+permissions:
+  contents: write   # lets this run create the release and attach the zip
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: true }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Zip, check and upload
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IN_FOLDER: ${{ inputs.folder }}
+          IN_VERSION: ${{ inputs.version }}
+          IN_NAME: ${{ inputs.name }}
+          IN_ENTRY: ${{ inputs.entry }}
+          IN_NOTES: ${{ inputs.notes }}
+        run: |
+          args=("$IN_FOLDER" --version "$IN_VERSION" --repo "$GITHUB_REPOSITORY" --out "$RUNNER_TEMP/zips" --summary-file "$RUNNER_TEMP/line.txt")
+          [ -n "$IN_NAME" ] && args+=(--name "$IN_NAME")
+          [ -n "$IN_ENTRY" ] && args+=(--entry "$IN_ENTRY")
+          [ -n "$IN_NOTES" ] && args+=(--notes "$IN_NOTES")
+          node tools/publish-game.js "${args[@]}"
+          { echo '### Paste this into Admin > Launcher builds > Add build > "Paste from the publish tool"'; echo; echo '```'; cat "$RUNNER_TEMP/line.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
