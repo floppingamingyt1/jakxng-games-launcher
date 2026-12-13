@@ -118,3 +118,14 @@ When a game is already installed and the new version is a single zip, the launch
 - **Stats**: the app records one row in `launcher_installs` for each finished install, update or failure (no cancels, no offline pauses). Admin > Overview and Launcher builds show totals, a daily chart and a per-version table; Manage > Activity shows one game. Needs the newest `launcher-everything.sql`.
 - **Release notes**: the "What's new" text of a build shows on the game's page and can be edited later from Admin. For the launcher itself, the build workflow asks GitHub to write the release notes; edit the release description on GitHub to change what players see in the update prompt.
 - **Manage page**: Admin > Games > Manage is one page per game with Overview, Web, Desktop and Activity.
+
+## Web games in the app
+- Press Play on a web game and it opens in its own window, like an installed game. It has no launcher panel, no Alt+C game centre and no side bar. F11 is fullscreen and F12 takes a screenshot into the Captures folder.
+- A hosted link opens that site in the window and stays on it. Any other link opens in the normal browser. An uploaded html file is read by the launcher and shown on its own private address, so its saves stay apart from every other game.
+- Saves for these games stay on this computer. The website still syncs saves to the account, but the app does not sync a web game's saves yet.
+- Web games need the internet. Offline, the launcher says so and does not open a window.
+
+## The Store
+- A featured banner with an info panel (version, date, size, one big Install / Update / Play button, Favourite and Details), then Browse games with tabs (All, New and updated, Installed, Favourites), then rows for Continue playing, Play instantly (web games) and your favourites.
+- Tiles show the game's state under the title (Free and its size, Installed, Update ready or Downloading). Hover a tile for its button. Clicking a tile opens its details.
+- Starting, finishing or pausing a download updates the Store without a reload.

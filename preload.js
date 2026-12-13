@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('jakxngApp', {
     onClosed: cb => { const f = (_e, p) => cb(p); ipcRenderer.on('jgl:games:closed', f); return () => ipcRenderer.removeListener('jgl:games:closed', f); },
     uninstall: id => ipcRenderer.invoke('jgl:games:uninstall', id)
   },
+  web: { play: o => ipcRenderer.invoke('jgl:web:play', o) },          // {id, title, url | html}: a web game in its own window
   downloads: {                                                          // the download queue (one game at a time)
     add: o => ipcRenderer.invoke('jgl:downloads:add', o),              // {id,title,version,entry,builds:[{kind,name,size,sha256}],token,update}
     pause: id => ipcRenderer.invoke('jgl:downloads:pause', id),

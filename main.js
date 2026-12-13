@@ -2,6 +2,7 @@ const { app, BrowserWindow, protocol, net, ipcMain, shell, session, Menu, safeSt
 const offline = require('./offline');
 const installer = require('./installer');
 const gameserve = require('./gameserve');
+const webwin = require('./webwin');
 const captures = require('./captures');
 const settingsMod = require('./settings');
 const trayMod = require('./tray');
@@ -112,8 +113,14 @@ app.whenReady().then(() => {
   installer.cleanupStale(DIRS.games);   // finish or undo anything a crash left half done
 
   // jgl://app/...  -> the launcher page      jgl://g<hash>/current/...  -> one installed game (each game has its own address)
+  const webPages = new Map();           // jgl://w<hash>/ -> the html of a web game that was uploaded as a file
+  const webWcs = new Set();             // the windows that show web games (they get the same few permissions as installed games)
   protocol.handle('jgl', async req => {
     const u = new URL(req.url);
+    if (webPages.has(u.hostname)) {
+      if (u.pathname !== '/' && u.pathname !== '/play.html') return new Response('Not found', { status: 404 });
+      return new Response(webPages.get(u.hostname), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+    }
     if (u.hostname === 'app') {
       const file = safeJoin(UI, u.pathname === '/' ? '/index.html' : u.pathname);
       if (!file || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return new Response('Not found', { status: 404 });
@@ -139,7 +146,7 @@ app.whenReady().then(() => {
   // let our own pages use the camera, microphone, screen capture and fullscreen
   const ok = new Set(['media', 'display-capture', 'fullscreen', 'pointerLock', 'clipboard-read', 'clipboard-sanitized-write', 'notifications', 'gamepad']);
   const gameOk = new Set(['fullscreen', 'pointerLock', 'gamepad', 'clipboard-sanitized-write']);   // games get fewer: no camera, microphone or screen
-  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => { const url = wc.getURL(); cb(url.startsWith('jgl://app/') ? ok.has(perm) : url.startsWith('jgl://') ? gameOk.has(perm) : false); });
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => { const url = wc.getURL(); cb(webWcs.has(wc.id) ? gameOk.has(perm) : url.startsWith('jgl://app/') ? ok.has(perm) : url.startsWith('jgl://') ? gameOk.has(perm) : false); });
 
   // sign-in state for offline play (see offline.js)
   ipcMain.handle('jgl:auth:verified', (_e, user) => {
@@ -232,7 +239,7 @@ app.whenReady().then(() => {
       webPreferences: { preload: path.join(__dirname, 'gamepreload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required', additionalArguments: ['--jgl-game=' + id] }
     });
     gw.setMenu(null);
-    running.set(id, { win: gw });
+    running.set(id, { win: gw, id });
     gw.once('ready-to-show', () => gw.show());
     // a game only ever shows its own pages; other sites open in the normal browser
     gw.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -242,10 +249,33 @@ app.whenReady().then(() => {
     gw.loadURL(`jgl://${host}/current/${rec.entry.split('/').map(encodeURIComponent).join('/')}?launcher=1`);
     return { ok: true };
   });
+  /* ---- web games: their own window too, with no launcher panel or overlay around them ---- */
+  ipcMain.handle('jgl:web:play', async (e, o) => {
+    if (!fromApp(e)) return { ok: false, message: 'Not allowed.' };
+    const g = webwin.validate(o); if (!g.ok) return g;
+    const key = 'web:' + g.id;
+    const have = running.get(key); if (have && !have.win.isDestroyed()) { have.win.show(); have.win.focus(); return { ok: true, already: true }; }
+    const host = webwin.hostFor(g.id); if (!g.url) webPages.set(host, g.html);
+    const gw = new BrowserWindow({
+      width: 1280, height: 760, minWidth: 640, minHeight: 400, backgroundColor: '#000000', show: false, title: g.title, autoHideMenuBar: true,
+      webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required' }
+    });
+    const wcId = gw.webContents.id; webWcs.add(wcId);
+    gw.setMenu(null);
+    running.set(key, { win: gw, id: g.id });
+    gw.once('ready-to-show', () => gw.show());
+    gw.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+    gw.webContents.on('will-navigate', (ev, url) => { if (!webwin.navAllowed(url, { url: g.url, host })) { ev.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url); } });
+    gw.webContents.on('did-fail-load', (ev, code, desc, vurl, isMain) => { if (isMain && code !== -3 && !gw.isDestroyed()) gw.loadURL(webwin.errorPage('Could not load this game')); });
+    gw.webContents.on('before-input-event', (ev, i) => { if (i.type !== 'keyDown') return; if (i.key === 'F11') { gw.setFullScreen(!gw.isFullScreen()); ev.preventDefault(); } else if (i.key === 'F12') { takeShot(gw, g.title); ev.preventDefault(); } });
+    gw.on('closed', () => { running.delete(key); webWcs.delete(wcId); webPages.delete(host); send('jgl:games:closed', { id: g.id }); });
+    gw.loadURL(g.url || `jgl://${host}/play.html`);
+    return { ok: true };
+  });
   ipcMain.handle('jgl:captures:list', e => (fromApp(e) ? captures.list(DIRS.captures) : []));
   ipcMain.handle('jgl:captures:remove', (e, game, file) => (fromApp(e) ? captures.remove(DIRS.captures, game, file) : false));
   ipcMain.handle('jgl:captures:reveal', (e, game, file) => { if (!fromApp(e)) return false; const p = captures.resolve(DIRS.captures, game, file); if (!p || !fs.existsSync(p)) return false; shell.showItemInFolder(p); return true; });
-  ipcMain.handle('jgl:games:running', e => (fromApp(e) ? [...running.keys()] : []));
+  ipcMain.handle('jgl:games:running', e => (fromApp(e) ? [...new Set([...running.values()].map(r => r.id))] : []));
   ipcMain.handle('jgl:games:auth', (e, a) => {                       // the launcher forwards sign-in changes (token refresh, log out)
     if (!fromApp(e)) return false;
     launcherAuth = clean(a); downloads.setToken(launcherAuth && launcherAuth.accessToken);      // refreshed logins reach queued downloads; signing out pauses them

@@ -11,8 +11,8 @@
     "prepare-ui": "node scripts/prepare-ui.js",
     "start": "node scripts/prepare-ui.js && electron .",
     "dist": "node scripts/prepare-ui.js && electron-builder --win --publish never",
-    "test": "node --test test/offline.test.js test/installer.test.js test/gameserve.test.js test/updater.test.js test/captures.test.js test/settings.test.js test/queue.test.js test/delta.test.js test/downloads.test.js test/package.test.js test/publish.test.js",
-    "test:ui": "node test/bridge.test.js && node test/update-ui.test.js && node test/ui.test.js && node test/downloads-ui.test.js && node test/captures-ui.test.js && node test/admin-ui.test.js && node test/admin2-ui.test.js && node test/webgames-data.test.js && node test/editor-ui.test.js"
+    "test": "node --test test/offline.test.js test/installer.test.js test/gameserve.test.js test/updater.test.js test/captures.test.js test/settings.test.js test/queue.test.js test/delta.test.js test/downloads.test.js test/package.test.js test/publish.test.js test/webwin.test.js",
+    "test:ui": "node test/bridge.test.js && node test/update-ui.test.js && node test/ui.test.js && node test/downloads-ui.test.js && node test/captures-ui.test.js && node test/admin-ui.test.js && node test/admin2-ui.test.js && node test/webgames-data.test.js && node test/editor-ui.test.js && node test/discall-desktop.test.js && node test/adm-row.test.js && node test/webwindow-ui.test.js && node test/store-ui.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
@@ -34,6 +34,7 @@
       "offline.js",
       "gamepreload.js",
       "gameserve.js",
+      "webwin.js",
       "captures.js",
       "config.json",
       "zip.js",
