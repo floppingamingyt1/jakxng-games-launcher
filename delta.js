@@ -50,7 +50,7 @@ async function checkAgainstDisk(dir, files) {
 }
 
 /** Works out what to fetch. Throws DeltaUnavailable if a plain full download is the better choice. */
-async function planDelta({ client, expectSize, current, gameDir, signal, onProgress = () => {} }) {
+async function planDelta({ client, expectSize, current, gameDir, signal, onProgress = () => {}, force = null }) {
   const info = await client.resolve();
   if (!info.ranged) throw new DeltaUnavailable('no_range', 'The file host does not support partial downloads.');
   if (expectSize && info.size !== expectSize) throw new DeltaUnavailable('size', 'The zip is not the size the admin panel says.');
@@ -63,6 +63,7 @@ async function planDelta({ client, expectSize, current, gameDir, signal, onProgr
   let local = await readManifest(gameDir);
   if (!local) local = await scanFolder(current, { signal, onProgress: n => onProgress({ phase: 'plan', done: n, total: 0 }) });
   local = await checkAgainstDisk(current, local);
+  if (force) for (const r of force) delete local[r];                       // a repair: these files are fetched again even if size and name look right
 
   const files = prepared.items.filter(i => !i.isDir && i.rel.length), changed = [], same = [], newFiles = {};
   for (const it of files) {

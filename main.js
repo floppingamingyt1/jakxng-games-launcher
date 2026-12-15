@@ -3,6 +3,8 @@ const offline = require('./offline');
 const installer = require('./installer');
 const gameserve = require('./gameserve');
 const webwin = require('./webwin');
+const launchflow = require('./launchflow');
+const launchcheck = require('./launchcheck');
 const nonet = require('./nonet');
 const noNet = nonet.makeGuard();                       // game windows started with "play without the update"
 const captures = require('./captures');
@@ -233,17 +235,75 @@ app.whenReady().then(() => {
     gw.setTitle(title); gw.on('page-title-updated', ev => ev.preventDefault());
     if (icon) { try { const img = nativeImage.createFromDataURL(icon); if (!img.isEmpty()) gw.setIcon(img); } catch (e) {} }
   };
+
+  /* ---- the pre-screen: a small window shown while a game starts (Initializing, Checking game files, Starting game) ---- */
+  const pres = new Map();               // pre-screen window id -> what it is waiting for
+  const launching = new Map();          // game id -> its pre-screen, while a launch is in progress
+  const preChoice = (e, fn) => { const p = pres.get(e.sender.id); if (p) fn(p); };
+  ipcMain.on('jgl:pre:ready', e => preChoice(e, p => p.onReady()));
+  ipcMain.on('jgl:pre:cancel', e => preChoice(e, p => p.cancel()));
+  ipcMain.on('jgl:pre:choose', (e, c) => preChoice(e, p => p.choose(c)));
+  function openPrescreen({ title, art }) {
+    const ac = new AbortController();
+    const pw = new BrowserWindow({
+      width: 960, height: 540, useContentSize: true, frame: false, resizable: false, maximizable: false, fullscreenable: false, center: true, show: false,
+      backgroundColor: '#05070b', title, icon: ICON,
+      webPreferences: { preload: path.join(__dirname, 'prescreenpreload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
+    });
+    pw.setMenu(null);
+    const wcId = pw.webContents.id, send = (ch, v) => { if (!pw.isDestroyed()) pw.webContents.send(ch, v); };
+    let ready = false, lastState = null, lastProblem = null, waiting = null, readyDone, finished = false;
+    const whenReady = new Promise(r => { readyDone = r; }); setTimeout(() => readyDone(), 3000);       // never wait on the page for long
+    const answer = c => { if (waiting) { const r = waiting; waiting = null; r(c); } };
+    const closeIt = () => { finished = true; answer('close'); if (!pw.isDestroyed()) pw.destroy(); };
+    const entry = {
+      cancel: () => { ac.abort(); closeIt(); },
+      choose: c => answer(['repair', 'play', 'close'].includes(c) ? c : 'close'),
+      onReady: () => {
+        if (ready || pw.isDestroyed()) return; ready = true;
+        send('jgl:pre:init', { art, title });
+        if (lastState) send('jgl:pre:state', lastState);
+        if (lastProblem && waiting) send('jgl:pre:problem', lastProblem);
+        if (!pw.isVisible()) pw.show();
+        readyDone();
+      }
+    };
+    pres.set(wcId, entry);
+    pw.on('closed', () => { pres.delete(wcId); if (!finished) { finished = true; ac.abort(); } answer('close'); });
+    pw.webContents.on('will-navigate', ev => ev.preventDefault());
+    pw.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    pw.loadFile(path.join(__dirname, 'prescreen.html')).catch(() => {});
+    return {
+      win: pw, signal: ac.signal, whenReady, close: closeIt,
+      ui: {
+        state: s => { lastState = s; if (ready) send('jgl:pre:state', s); },
+        problem: p => new Promise(res => { if (pw.isDestroyed()) return res('close'); waiting = res; lastProblem = p; if (ready) send('jgl:pre:problem', p); })
+      }
+    };
+  }
   ipcMain.handle('jgl:games:play', async (e, o) => {
     if (!fromApp(e)) return { ok: false, message: 'Not allowed.' };
     const id = String(o && o.id || ''), offline = !!(o && o.offline === true);
     const rec = (await installer.listInstalled(DIRS.games)).find(r => r.id === id);
     if (!rec) return { ok: false, message: 'This game is not installed.' };
     launcherAuth = clean(o.auth) || launcherAuth;
+    const lp = launching.get(id); if (lp && !lp.win.isDestroyed()) { lp.win.show(); lp.win.focus(); return { ok: true, already: true }; }      // a launch is already in progress
     const have = running.get(id); if (have && !have.win.isDestroyed()) { have.win.show(); have.win.focus(); return { ok: true, already: true }; }
+    const mode = launchflow.cleanMode(o.launchCheck), fullscreen = o.fullscreen === true;
+    let pre = null;
+    if (mode !== 'off') {
+      pre = openPrescreen({ title: webwin.cleanTitle(o.title, rec.title), art: launchflow.cleanArt(o.art) });
+      launching.set(id, pre);
+      try {
+        await pre.whenReady;
+        const out = await launchflow.runLaunch({ mode, signal: pre.signal, ui: pre.ui, verify: onProgress => launchcheck.verifyInstall({ gameDir: path.join(DIRS.games, id), signal: pre.signal, onProgress }) });
+        if (out.action !== 'start') { pre.close(); launching.delete(id); return out.action === 'repair' ? { ok: false, repair: out.bad, message: 'Repairing the game files.' } : { ok: false, cancelled: true }; }
+      } catch (err) { pre.close(); launching.delete(id); console.error('launch failed', err); return { ok: false, message: 'Could not start the game.' }; }
+    }
     gameserve.forgetHosts();
     const host = gameserve.hostFor(id);
     const gw = new BrowserWindow({
-      width: 1280, height: 760, minWidth: 640, minHeight: 400, backgroundColor: '#000000', show: false, title: rec.title || 'Game', autoHideMenuBar: true,
+      width: 1280, height: 760, minWidth: 640, minHeight: 400, backgroundColor: '#000000', show: false, fullscreen, title: rec.title || 'Game', autoHideMenuBar: true,
       webPreferences: { preload: path.join(__dirname, 'gamepreload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required', additionalArguments: ['--jgl-game=' + id].concat(offline ? ['--jgl-offline=1'] : []) }
     });
     const gwId = gw.webContents.id;
@@ -251,7 +311,18 @@ app.whenReady().then(() => {
     gw.setMenu(null);
     winLook(gw, webwin.cleanTitle(o && o.title, rec.title), webwin.cleanIcon(o && o.icon));
     running.set(id, { win: gw, id });
-    gw.once('ready-to-show', () => gw.show());
+    if (pre) {
+      // the game window stays hidden until the page is ready; then the bar fills, and the pre-screen gives way to it
+      const stuck = async text => { if (gw.isDestroyed() || gw.isVisible() || pre.win.isDestroyed()) return; await pre.ui.problem({ title: text, detail: 'It may still be loading. Close this and try again from the launcher.', files: [], more: 0, actions: ['close'] }); if (!gw.isDestroyed() && !gw.isVisible()) gw.destroy(); pre.close(); launching.delete(id); };
+      const timer = setTimeout(() => stuck('The game is taking too long to start'), 45000);
+      gw.once('closed', () => { clearTimeout(timer); launching.delete(id); });
+      gw.webContents.on('did-fail-load', (ev, code, desc, vurl, isMain) => { if (isMain && code !== -3) stuck('The game could not be loaded'); });
+      pre.win.on('closed', () => { if (!gw.isDestroyed() && !gw.isVisible()) gw.destroy(); });          // closing the pre-screen cancels the launch
+      gw.once('ready-to-show', () => {
+        clearTimeout(timer); pre.ui.state({ text: 'Ready', pct: 100 });
+        setTimeout(() => { if (!gw.isDestroyed()) { gw.show(); gw.focus(); } pre.close(); launching.delete(id); }, 380);
+      });
+    } else gw.once('ready-to-show', () => gw.show());
     // a game only ever shows its own pages; other sites open in the normal browser
     gw.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
     gw.webContents.on('will-navigate', (ev, url) => { if (!url.startsWith('jgl://' + host + '/')) { ev.preventDefault(); if (/^https?:/i.test(url)) shell.openExternal(url); } });
@@ -268,7 +339,7 @@ app.whenReady().then(() => {
     const have = running.get(key); if (have && !have.win.isDestroyed()) { have.win.show(); have.win.focus(); return { ok: true, already: true }; }
     const host = webwin.hostFor(g.id); if (!g.url) webPages.set(host, g.html);
     const gw = new BrowserWindow({
-      width: 1280, height: 760, minWidth: 640, minHeight: 400, backgroundColor: '#000000', show: false, title: g.title, autoHideMenuBar: true,
+      width: 1280, height: 760, minWidth: 640, minHeight: 400, backgroundColor: '#000000', show: false, fullscreen: g.fullscreen, title: g.title, autoHideMenuBar: true,
       webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required' }
     });
     const wcId = gw.webContents.id; webWcs.add(wcId);

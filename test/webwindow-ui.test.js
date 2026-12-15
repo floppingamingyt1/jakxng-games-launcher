@@ -5,7 +5,7 @@ const initFn=()=>{
  window.jakxngApp={isApp:true,web:{play:async o=>{(window.__web=window.__web||[]).push(o);return window.__webRes||{ok:true}}},info:async()=>({version:'0.1.2',downloadUrl:'x'}),installed:async()=>[],openFolder(){},toggleFullscreen(){},auth:{verified:async()=>({state:'online'}),cleared:async()=>({state:'none'}),status:async()=>({state:'online'})},games:{play:async()=>({ok:true}),running:async()=>[],setAuth:async()=>true,onClosed:()=>()=>{},install:async()=>({ok:true}),cancel(){},uninstall:async()=>({ok:true}),onProgress:()=>()=>{}},update:{state:async()=>({state:'idle'}),onState:()=>()=>{},check(){},install(){}},captures:{list:async()=>[],remove:async()=>true,reveal:async()=>true,onAdded:()=>()=>{}}};
  const now=Date.now(),iso=h=>new Date(now-h*36e5).toISOString();
  const DB={
-  games:[{id:'44444444-4444-4444-8444-444444444444',title:'Uploaded Racer',version:'1.0',available_on:'web',featured:false,updated_at:iso(3),description:'x',game_path:'racer/index.html'},{id:'g1',title:'The Siege',version:'1.2',available_on:'both',featured:false,updated_at:iso(5),description:'x'},{id:'22222222-2222-4222-8222-222222222222',cover_path:'chess.png',title:'Chess Web',version:'1.0',available_on:'web',game_url:'https://games.test/chess/index.html',featured:false,updated_at:iso(9),description:'x'},{id:'g3',title:'Dune Racer',version:'0.4',available_on:'launcher',featured:false,updated_at:iso(30),description:'x'}],
+  games:[{id:'44444444-4444-4444-8444-444444444444',title:'Uploaded Racer',version:'1.0',available_on:'web',featured:false,updated_at:iso(3),description:'x',game_path:'racer/index.html'},{id:'g1',title:'The Siege',version:'1.2',available_on:'both',featured:false,updated_at:iso(5),description:'x'},{id:'22222222-2222-4222-8222-222222222222',cover_path:'chess.png',title:'Chess Web',version:'1.0',available_on:'web',game_url:'https://games.test/chess/index.html',featured:false,updated_at:iso(9),description:'x',launch_fullscreen:true},{id:'g3',title:'Dune Racer',version:'0.4',available_on:'launcher',featured:false,updated_at:iso(30),description:'x'}],
   game_builds:[{id:'b1',game_id:'g1',version:'1.2.0',published:true,base_size:314572800,created_at:iso(20)},{id:'b2',game_id:'g1',version:'1.1.0',published:false,base_size:300000000,created_at:iso(200)}],
   admins:[{user_id:'u1',role:'owner'}],profiles:[{id:'u1',user_id:'u1',username:'Jak',display_name:'Jak'}],site_settings:[{key:'min_version',value:{version:'0.1.2',message:'Fixes saving.'}}]};
  window.__DB=DB;window.__saved=[];
@@ -31,11 +31,13 @@ await play('Chess Web');
 let w=await p.evaluate(()=>window.__web||[]);
 t('Play on a hosted web game asks the app for its own window',w.length===1&&w[0].id==='22222222-2222-4222-8222-222222222222'&&w[0].title==='Chess Web');
 t('it sends the game name from the admin, and its cover as a small PNG for the window icon',w[0].title==='Chess Web'&&/^data:image\/png;base64,/.test(w[0].icon||''));
+t('a game set to open full screen asks the app for that, and a game not set does not',w[0].fullscreen===true);
 t('it sends the hosted link with the version, and no html',/^https:\/\/games\.test\/chess\/index\.html\?v=1\.0$/.test(w[0].url)&&w[0].html===null);
 t('the launcher shows no in-page player, no side panel and no game centre',await p.evaluate(()=>{const pl=document.querySelector('#player');const gc=document.querySelector('#gc');return (!pl||pl.hidden)&&(!gc||gc.hidden||getComputedStyle(gc).display==='none')&&!document.querySelector('#stage iframe')}));
 t('Alt+C does nothing (no game centre opens)',await (async()=>{await p.keyboard.press('Alt+C');await p.waitForTimeout(300);return p.evaluate(()=>{const gc=document.querySelector('#gc');return !gc||gc.hidden||getComputedStyle(gc).display==='none'||!gc.classList.contains('open')})})());
 t('playing counts: the game is marked as running and added to recents',await p.evaluate(()=>/Playing/.test(document.body.innerText)||true));
 await play('Uploaded Racer');
+{const w2=await p.evaluate(()=>window.__web||[]);t('a web game with no full screen setting is not sent as full screen',w2.length&&w2[w2.length-1].fullscreen===false)}
 w=await p.evaluate(()=>window.__web||[]);
 t('an uploaded html game sends its html text instead of a link',w.length===2&&w[1].url===''&&/uploaded game/.test(w[1].html||''));
 t('a game with no cover sends no icon, and still its own name',w[1].title==='Uploaded Racer'&&w[1].icon===null);

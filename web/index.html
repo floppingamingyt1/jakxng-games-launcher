@@ -584,6 +584,17 @@ input.so-msg:focus{border-color:#8a8a95;outline:none}
 .sf-ar{border:0;background:var(--s1);color:var(--tx);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;cursor:pointer}.sf-ar:hover{background:var(--s2)}
 .sf-sk{height:390px;border-radius:18px;background:var(--s1);margin:0 0 34px}
 .sx-sec{margin:0 0 38px}
+.fp-sec{margin-bottom:30px}.fp-row{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#3a3a42 transparent}
+.fp-t{flex:0 0 372px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;gap:4px 12px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--s1);border:1px solid rgba(255,255,255,.07);cursor:pointer;outline:none;scroll-snap-align:start;transition:transform .16s,background .16s,border-color .16s}
+.fp-t:hover,.fp-t:focus-visible{transform:translateY(-2px);background:var(--s2);border-color:rgba(255,255,255,.16)}
+.fp-av{position:relative;grid-row:1/3;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:18px;color:#fff;background-size:cover;background-position:center}
+.fp-live{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;background:var(--ok);border:2.5px solid var(--s1)}
+.fp-i{grid-row:1;grid-column:2;display:grid;gap:2px;min-width:0}.fp-i b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fp-i span{font-size:13px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fp-cv{grid-column:3;grid-row:1/3;width:84px;height:48px;border-radius:9px;overflow:hidden;position:relative;background-size:cover}.fp-cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fp-b{grid-column:2;grid-row:2;justify-self:start;margin-top:6px;border:0;border-radius:9px;padding:7px 14px;font:inherit;font-size:13px;font-weight:700;color:#fff;background:rgba(255,255,255,.1);cursor:pointer}
+.fp-b.play,.fp-b.install,.fp-b.update{background:var(--ac)}.fp-b:hover{filter:brightness(1.12)}
+.fp-note{display:flex;align-items:center;gap:8px;margin:8px 0 2px;font-size:14px;color:var(--mu)}.fp-note .fp-live{position:static;border:0;width:9px;height:9px}
+@media (max-width:640px){.fp-t{flex-basis:300px}.fp-cv{width:64px;height:40px}}
 .sx-h{display:flex;align-items:baseline;gap:12px;margin:0 0 14px}.sx-h h2{margin:0;font-size:21px;font-weight:800}.sx-h small{color:var(--mu);font-size:13.5px}
 .sx-all{margin-left:auto;border:0;background:none;color:var(--ac2);font-weight:700;font-size:13.5px;cursor:pointer}.sx-all:hover{text-decoration:underline}
 .sx-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
@@ -1081,6 +1092,10 @@ dialog.sheet.gdlg{width:min(800px,96vw);max-width:96vw}
 .gd-cmd .btn{align-self:flex-start;flex:none}
 .gd-fix{display:grid;gap:8px}.gd-fix details{border:1px solid var(--line);border-radius:10px;padding:9px 13px;background:var(--s1)}.gd-fix summary{cursor:pointer;font-weight:600;font-size:14px}.gd-fix p{margin:8px 0 2px;color:var(--mu);font-size:14px;line-height:1.5}
 @media (max-width:640px){.gd-form{grid-template-columns:1fr}.gd-step{grid-template-columns:28px minmax(0,1fr);gap:9px}.gd-cmd{flex-direction:column}.gd-cmd .btn{align-self:flex-end}}
+.adm-launch{display:grid;gap:14px;max-width:760px}.adm-pre{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:start}
+.adm-prev{aspect-ratio:16/9;border-radius:12px;border:1px solid var(--line);background:var(--s2) center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--mu);font-size:12.5px;text-align:center;padding:8px}
+.adm-prec{display:grid;gap:8px}.adm-prec input[type=file]{max-width:100%}
+@media (max-width:640px){.adm-pre{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -1499,6 +1514,36 @@ function sxBrowse() {
     <div class="sx-tabs">${tab('all', 'All')}${tab('new', 'New &amp; updated')}${appApi ? tab('installed', 'Installed') : ''}${tab('fav', 'Favourites')}${state.webGames.length ? `<button type="button" class="sx-tab" data-nav="web">Web games<small>${state.webGames.length}</small></button>` : ''}</div>
     ${list.length ? `<div class="sx-grid">${list.map(sxTile).join('')}</div>` : `<p class="sx-none">${msg}</p>`}</section>`;
 }
+/* ---- friends playing now: a row at the top of the Store and Library, and a line on a game's page ---- */
+function friendsPlaying() {
+  if (!state.user || DEMO || !social.setup || !social.loaded) return [];
+  const out = [];
+  for (const f of social.friends) {
+    if (social.blocked.has(f.id)) continue;
+    const s = statusOf(f.id); if (s.k !== 'play' || !s.g) continue;
+    out.push({ id: f.id, name: f.name, g: s.g });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name) || a.g.title.localeCompare(b.g.title));
+}
+function fpButton(g) {                                   // what the friend's game offers you: Play, Install, Update or the download page
+  if (!appApi || !state.builds[g.id]) return `<button type="button" class="fp-b play" data-sxweb="${esc(g.id)}">${I.play} Play</button>`;
+  const i = stInfo(g);
+  return `<button type="button" class="fp-b ${i.k}" data-sxact="${esc(g.id)}">${i.k === 'play' ? I.play + ' ' : ''}${esc(i.t)}${i.size ? ' · ' + mb(i.size) : ''}</button>`;
+}
+function fpHTML() {
+  const list = friendsPlaying(); if (!list.length) return '';
+  return `<section class="sx-sec fp-sec"><div class="sx-h"><h2>Friends playing now</h2><small>${list.length} ${list.length === 1 ? 'friend' : 'friends'} in a game</small></div>
+    <div class="fp-row">${list.map(x => `<article class="fp-t" data-sxopen="${esc(x.g.id)}" tabindex="0" role="button" aria-label="${esc(x.name)} is playing ${esc(x.g.title)}. Open the game">
+      <span class="fp-av" style="${avStyle(x.name)}">${avLetter(x.name)}<i class="fp-live" aria-hidden="true"></i></span>
+      <span class="fp-i"><b>${esc(x.name)}</b><span>Playing ${esc(x.g.title)}</span></span>
+      <span class="fp-cv" style="${coverBg(x.g)}">${sxImg(x.g)}</span>${fpButton(x.g)}</article>`).join('')}</div></section>`;
+}
+function fpPaint() {                                     // refresh the row in place, only when something changed
+  const host = $('#fpHost'); if (!host) return;
+  const html = fpHTML(); if (host._h === html) return;
+  host._h = html; host.innerHTML = html;
+}
+function fpNames(g) { return friendsPlaying().filter(x => x.g.id === g.id).map(x => x.name); }
 const sxRow = (title, sub, list, web) => `<section class="sx-sec"><div class="sx-h"><h2>${esc(title)}</h2>${sub ? `<small>${esc(sub)}</small>` : ''}${web ? `<button type="button" class="sx-all" data-nav="web">See all</button>` : ''}</div><div class="sx-row">${list.map(web ? sxWebTile : sxTile).join('')}</div></section>`;
 function storeHTML() {
   if (!libGames().length) return emptyState('all');
@@ -1507,6 +1552,7 @@ function storeHTML() {
   const favs = libGames().filter(g => state.favs.has(g.id));
   const c = lcGet();
   return (c.hero ? `<section class="sf" id="sf">${sfHeroHTML(f)}</section>` : '') +
+    `<div id="fpHost">${fpHTML()}</div>` +
     (c.recent && recent.length ? sxRow('Continue playing', '', recent.slice(0, 8)) : '') +
     sxBrowse() +
     (state.webGames.length ? sxRow('Play instantly', 'Web games open in their own window, no install', state.webGames.slice(0, 10), true) : '') +
@@ -1528,7 +1574,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' && e.key !== ' ') return;
-  const t = e.target.closest && e.target.closest('.sx-t'); if (!t || e.target.closest('button')) return;
+  const t = e.target.closest && e.target.closest('.sx-t,.fp-t'); if (!t || e.target.closest('button')) return;
   e.preventDefault(); t.click();
 });
 function heroSet(i) {
@@ -1613,6 +1659,7 @@ function libraryHTML() {
     <div class="lt"><button class="ltab" data-tab="all">All</button><button class="ltab" data-tab="fav">Favourites</button><button class="ltab on" data-tab="stats">Stats</button></div>${statsHTML()}`;
   const list = libList(), isList = state.layout === 'list';
   return `<div class="lh"><h1>Library</h1><button class="ref" data-act="retry" aria-label="Refresh library">${I.refresh}</button></div>
+    <div id="fpHost">${fpHTML()}</div>
     <div class="lt"><button class="ltab ${state.filter === 'all' ? 'on' : ''}" data-tab="all">All</button>
       <button class="ltab ${state.filter === 'fav' ? 'on' : ''}" data-tab="fav">Favourites${(n => n ? ` <small>${n}</small>` : '')(libGames().filter(g => state.favs.has(g.id)).length)}</button>
       <button class="ltab" data-tab="stats">Stats</button>
@@ -2222,6 +2269,7 @@ function openDetail(id) {
     <div class="det">
       <div class="titlerow"><h2>${esc(g.title)}</h2><span class="pill">v${g.version}</span></div>
       <p class="sub">Updated ${fmtDate(g.updated_at)}</p>
+      ${(n => n.length ? `<p class="fp-note"><span class="fp-live" aria-hidden="true"></span>${esc(n.slice(0, 3).join(', '))}${n.length > 3 ? ' and ' + (n.length - 3) + ' more' : ''} ${n.length === 1 ? 'is' : 'are'} playing this now</p>` : '')(fpNames(g))}
       ${g.description ? `<p class="desc">${esc(g.description)}</p>` : ''}
       ${g.changelog ? `<div class="log"><h4>What's new in v${g.version}</h4><p>${esc(g.changelog)}</p></div>` : ''}
       ${appApi && state.builds[g.id] && state.builds[g.id].notes ? `<div class="log"><h4>What's new in v${esc(state.builds[g.id].version)}</h4><p>${esc(state.builds[g.id].notes)}</p></div>` : ''}
@@ -2301,8 +2349,40 @@ function gameIcon(g) {
   iconCache.set(src, p); p.then(v => { if (!v) iconCache.delete(src); });
   return p;
 }
+/* ---- launch screen: the picture comes from the game's pre-screen picture, else its banner; the last one is kept for offline play ---- */
+const artCache = new Map();
+const launchMode = g => (g.launch_check === 'screen' || g.launch_check === 'files' ? g.launch_check : 'off');
+const prescreenSrc = g => (g.prescreen_path && sb ? pubUrl('covers', g.prescreen_path) : (bannerSrc(g) || coverSrc(g)));
+function prescreenArt(g) {
+  const src = prescreenSrc(g), key = 'jglArt:' + g.id;
+  const kept = () => { try { const o = JSON.parse(localStorage.getItem(key) || 'null'); return o && typeof o.data === 'string' ? o.data : null; } catch (e) { return null; } };
+  if (!src) return Promise.resolve(kept());
+  if (artCache.has(src)) return artCache.get(src);
+  const p = new Promise(res => {
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      try {
+        const W = 1280, H = 720, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+        const sw = im.naturalWidth, sh = im.naturalHeight, k = Math.max(W / sw, H / sh), cw = W / k, ch = H / k;       // fill 16:9, centred
+        x.fillStyle = '#05070b'; x.fillRect(0, 0, W, H); x.drawImage(im, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, W, H);
+        const data = c.toDataURL('image/jpeg', 0.82); try { localStorage.setItem(key, JSON.stringify({ data })); } catch (e) {} res(data);
+      } catch (e) { res(kept()); }
+    };
+    im.onerror = () => res(kept()); im.src = src; setTimeout(() => res(kept()), 4000);
+  });
+  artCache.set(src, p); p.then(v => { if (!v) artCache.delete(src); });
+  return p;
+}
+async function repairGame(g, bad) {
+  if (navigator.onLine === false) { toast("You're offline, so the game files can't be repaired. Connect and try again."); return; }
+  if (!state.builds[g.id]) { toast('There is no download for this game right now, so it can\'t be repaired.'); return; }
+  toast(`Repairing ${g.title}…`); await appInstall(g, bad);
+}
 async function appPlay(g, offline) {
-  const r = await appApi.games.play({ id: g.id, title: g.title, icon: await gameIcon(g), auth: await appAuth(), offline: offline === true });
+  const mode = launchMode(g);
+  const r = await appApi.games.play({ id: g.id, title: g.title, icon: await gameIcon(g), auth: await appAuth(), offline: offline === true, launchCheck: mode, art: mode === 'off' ? null : await prescreenArt(g), fullscreen: g.launch_fullscreen === true });
+  if (r.cancelled) return false;                                   // the player closed the pre-screen
+  if (r.repair) { await repairGame(g, r.repair); return false; }
   if (!r.ok) { toast(r.message || 'Could not start the game'); return false; }
   if (r.already) return true;
   appStarted(g); return true;
@@ -2352,7 +2432,7 @@ async function appPlayWeb(g) {
       else { const res = await fetch(pubUrl('games', g.game_path)); if (!res.ok) throw new Error('HTTP ' + res.status); html = await res.text(); }
     } catch (e) { console.error(e); toast("Couldn't load this game. Check your connection and try again."); return; }
   }
-  const r = await appApi.web.play({ id: g.id, title: g.title, icon: await gameIcon(g), url: g.game_url ? gameUrl(g) : '', html });
+  const r = await appApi.web.play({ id: g.id, title: g.title, icon: await gameIcon(g), url: g.game_url ? gameUrl(g) : '', html, fullscreen: g.launch_fullscreen === true });
   if (!r.ok) { toast(r.message || 'Could not start the game'); return; }
   if (r.already) return;
   appStarted(g);
@@ -2410,7 +2490,7 @@ function dlHTML() {
 }
 let dlSig = '';
 function dlRepaint() {
-  dlBadge();
+  dlBadge(); fpPaint();
   if (state.view === 'store' && !state.query.trim()) {
     const sg = dlList().map(i => i.id + ':' + i.status).join('|');
     if (sg !== sxSig) { sxSig = sg; const pane = document.querySelector('.pane'), top = pane ? pane.scrollTop : 0; renderPage(); if (pane) pane.scrollTop = top; }
@@ -2464,7 +2544,7 @@ async function dlStart() {
     if (r.ok) {
       await refreshInstalled(); if (g && !isPlayed(g.id)) addToLibrary(g);
       const rec = r.rec || {};
-      toast(rec.delta ? `${r.title} updated · downloaded ${mb(rec.downloaded)} of ${mb(rec.downloaded + rec.saved)}` : `${r.title} is installed`);
+      toast(r.repair ? `${r.title} repaired · downloaded ${mb(rec.downloaded || 0)}` : rec.delta ? `${r.title} updated · downloaded ${mb(rec.downloaded)} of ${mb(rec.downloaded + rec.saved)}` : `${r.title} is installed`);
     } else if (r.code !== 'cancelled') toast(r.message || 'Download failed');
     if (g) appRepaint(g); render();
   });
@@ -2474,7 +2554,7 @@ async function dlStart() {
 /** Tells the admin stats that an install or update finished or failed. Never blocks or bothers the player. */
 async function logInstall(r) {
   try {
-    if (!sb || !state.user || !r || !r.id || !/^\d+\.\d+\.\d+$/.test(String(r.version || ''))) return;
+    if (!sb || !state.user || !r || !r.id || r.repair || !/^\d+\.\d+\.\d+$/.test(String(r.version || ''))) return;       // a repair is not an install or an update for the stats
     if (!r.ok && (r.code === 'cancelled' || r.code === 'offline')) return;
     const rec = r.rec || {}, n = x => Math.max(0, Math.round(Number(x) || 0));
     await sb.from('launcher_installs').insert({ game_id: String(r.id).slice(0, 80), version: r.version, kind: r.update ? 'update' : 'install', ok: !!r.ok, delta: !!rec.delta, downloaded: r.ok ? n(rec.downloaded) : 0, saved: r.ok ? n(rec.saved) : 0, error_code: r.ok ? null : String(r.code || 'error').slice(0, 40) });
@@ -2495,14 +2575,14 @@ function appRowHTML(g) {
   return `<button class="btn pri grow" data-act="play">${appRun.has(g.id) ? 'Playing · show window' : 'Play'}</button>${fav}${appRun.has(g.id) ? '' : '<button class="btn bad" data-act="uninstall">Uninstall</button>'}`;
 }
 function appRepaint(g) { const el = document.querySelector(`.sheet.detail .appact[data-g="${CSS.escape(g.id)}"]`); if (el) el.innerHTML = appRowHTML(g); }
-async function appInstall(g) {
+async function appInstall(g, repair) {
   const b = state.builds[g.id];
   if (!state.user) { openLogin('Log in to install games.'); return; }
   const { data } = await sb.auth.getSession(); const token = data.session && data.session.access_token;
   if (!token) { openLogin('Log in to install games.'); return; }
   const builds = [{ kind: 'base', name: b.base_zip, size: Number(b.base_size), sha256: b.base_sha256 }];
   if (b.update_zip) builds.push({ kind: 'update', name: b.update_zip, size: Number(b.update_size), sha256: b.update_sha256 });
-  const r = await appApi.downloads.add({ id: g.id, title: g.title, version: b.version, entry: b.entry, builds, token, update: !!state.inst[g.id] });
+  const r = await appApi.downloads.add({ id: g.id, title: g.title, version: b.version, entry: b.entry, builds, token, update: !!state.inst[g.id], repair: Array.isArray(repair) && repair.length ? repair : undefined });
   if (!r.ok) { toast(r.message || 'Could not start the download'); return; }
   state.dl[g.id] = r.item; dlBadge(); appRepaint(g);
   if (r.item.status === 'queued') toast(`${g.title} is waiting in the download queue`);
@@ -2944,6 +3024,7 @@ function openSettings() {
       <label class="check"><input type="checkbox" id="setFs"${prefs.fs ? ' checked' : ''}><span>Open games in fullscreen<small>Hold the backtick key for 1 second to leave fullscreen. Alt+C opens the game centre.</small></span></label>
     </div>
     ${state.user && !DEMO ? `<label class="check"><input type="checkbox" id="setLib"${lib.visible ? ' checked' : ''}><span>Let friends see my library<small>Friends can open your library from your player card and see the games you have played and favourited, plus your playtime and achievements.</small></span></label>` : ''}
+    ${state.user && !DEMO ? `<label class="check"><input type="checkbox" id="setHp"${prefs.hideplay ? ' checked' : ''}><span>Don't show what I'm playing<small>Friends see you as online instead of "Playing a game". Takes effect straight away.</small></span></label>` : ''}
     ${state.user && !DEMO ? `<label class="check"><input type="checkbox" id="setSs"${prefs.savesync !== false ? ' checked' : ''}><span>Sync game saves<small>Backs up the saves of games that store data here to your account, so they follow you to other devices. Up to 4 MB.</small></span></label>` : ''}
     <label class="check"><input type="checkbox" id="setMs"${prefs.msgsnd !== false ? ' checked' : ''}><span>Message sound<small>A short ding when a new message or friend request arrives. Follows the Sound effects switch.</small></span></label>
     <label class="check"><input type="checkbox" id="setNt"${prefs.notif !== false && 'Notification' in window && Notification.permission === 'granted' ? ' checked' : ''}><span>Desktop notifications<small id="ntHint">${'Notification' in window ? (Notification.permission === 'denied' ? 'Blocked by your browser. Allow notifications for this site in the address bar, then tick this again.' : 'Get a pop-up for new messages, friend requests, calls and party invites when this tab is in the background.') : 'This browser does not support notifications.'}</small></span></label>
@@ -2970,6 +3051,7 @@ function openSettings() {
     if (e.target.id === 'setMs') { prefs.msgsnd = e.target.checked; store.set('prefs', prefs); if (e.target.checked) { audioInit(); sfx('msg'); } }
     if (e.target.id === 'setDnd') { prefs.dnd = e.target.checked; store.set('prefs', prefs); toast(prefs.dnd ? 'Do not disturb on' : 'Do not disturb off'); }
     if (e.target.id === 'setIg') { prefs.ingame = e.target.checked; store.set('prefs', prefs); }
+    if (e.target.id === 'setHp') { prefs.hideplay = e.target.checked; store.set('prefs', prefs); beat(); toast(prefs.hideplay ? 'Friends no longer see what you play' : 'Friends can see what you play'); return; }
     if (e.target.id === 'setSs') { prefs.savesync = e.target.checked; store.set('prefs', prefs); toast(prefs.savesync ? 'Save sync on' : 'Save sync off'); if (prefs.savesync) ssPush(); return; }
     if (e.target.id === 'setNt') {
       const on = e.target.checked; prefs.notif = on; store.set('prefs', prefs);
@@ -3619,7 +3701,20 @@ async function openManage(g0, onDone) {
         <dt>Website version</dt><dd>${hasWeb ? `v${esc(g.version)} · ${link(g)}` : 'Not on the website'}</dd>
         <dt>Launcher version</dt><dd>${hasL ? (error ? esc(error.message) : live ? `v${esc(live.version)} · ${fmtBytes(live.base_size)} · ${admWhen(live.created_at)}${hid ? ` · ${hid} hidden` : ''}` : 'No live build, so players can\'t install it yet') : 'Not in the launcher'}</dd>
         ${live && live.notes ? `<dt>What's new</dt><dd style="white-space:pre-wrap">${esc(live.notes)}</dd>` : ''}</dl>
-        <div class="row" style="margin:0"><button class="btn sm" data-mt="web">Web version</button><button class="btn sm" data-mt="desktop">Desktop builds</button><button class="btn sm" data-mt="activity">Activity</button></div>`;
+        <div class="row" style="margin:0"><button class="btn sm" data-mt="web">Web version</button><button class="btn sm" data-mt="desktop">Desktop builds</button><button class="btn sm" data-mt="launch">Launch settings</button><button class="btn sm" data-mt="activity">Activity</button></div>`;
+    } else if (tab === 'launch') {
+      const lc = g.launch_check || 'off', fsOn = g.launch_fullscreen === true, shot = g.prescreen_path ? pubUrl('covers', g.prescreen_path) : (bannerSrc(g) || coverSrc(g));
+      const which = g.prescreen_path ? 'A custom picture is set.' : g.banner_path ? 'None set, so the banner is used.' : 'None set and no banner, so the game title on a dark background is used.';
+      body = `<form class="form adm-launch" id="mlc">
+        <label class="check"><input type="checkbox" name="launch_fullscreen"${fsOn ? ' checked' : ''}><span>Open in full screen<small>The game window opens full screen in the launcher app. Players can press F11 to leave it. This works for launcher and web versions.</small></span></label>
+        ${hasL ? `<label>Launch screen<select name="launch_check"><option value="off"${lc === 'off' ? ' selected' : ''}>Off, open the game straight away</option><option value="screen"${lc === 'screen' ? ' selected' : ''}>Pre-screen only</option><option value="files"${lc === 'files' ? ' selected' : ''}>Pre-screen and file check</option></select></label>
+        <p class="sub" style="margin:0">The pre-screen is a small window with a picture and a progress bar while the game starts. The file check compares the installed files with the list saved at install time, and offers to repair anything missing or changed. A game that rewrites its own shipped files will show as changed, so the player can always choose Play anyway.</p>
+        <div class="adm-pre"><div class="adm-prev" style="${shot ? `background-image:url('${esc(shot)}')` : ''}">${shot ? '' : 'No picture yet'}</div>
+          <div class="adm-prec"><b>Pre-screen picture</b><span class="sub" style="margin:0">${which}</span>
+            <input type="file" name="prescreen" accept="image/*">
+            ${g.prescreen_path ? '<label class="check"><input type="checkbox" name="prescreen_clear"><span>Remove the custom picture<small>Go back to using the banner.</small></span></label>' : ''}</div></div>`
+        : '<p class="sub" style="margin:0">The launch screen and file check are for launcher versions. Set Available on to "Launcher app only" or "Website and launcher app" in Overview to use them.</p>'}
+        <div class="row" style="margin:0"><button class="btn pri" type="submit">Save launch settings</button><span class="sub" id="mlcm" style="margin:0"></span></div></form>`;
     } else if (tab === 'web') {
       body = hasWeb ? `<dl class="adm-kv"><dt>Where it plays from</dt><dd>${g.game_url ? 'A link to a hosted game' : g.game_path ? 'An uploaded .html file' : 'Not set'}</dd><dt>Address or file</dt><dd>${link(g)}</dd><dt>Version</dt><dd>v${esc(g.version)}</dd></dl>
         <p class="sub" style="margin:0 0 12px">Edit lets you change the details and switch between a link and an uploaded file. A new version tells players the game was updated.</p>
@@ -3631,7 +3726,7 @@ async function openManage(g0, onDone) {
         : '<p class="sub">This game is website only, so it has no launcher build. Set Available on to "Website and launcher app" in Overview, then add a build.</p>';
     } else body = hasL ? await admActivityCard(g.id, true) : '<p class="sub">Activity is recorded for launcher installs. This game is website only.</p>';
     d.innerHTML = `<div class="sheet-body pad adm-man"><div class="adm-hd"><div class="thumb" style="${coverBg(g)}">${coverInner(g)}</div><div style="flex:1;min-width:0"><h2 style="margin:0">${esc(g.title)}</h2><span class="sub" style="margin:4px 0 0">${admChip(admAvail(g), av === 'launcher' ? 'ac' : av === 'both' ? 'ok' : 'mu')}</span></div><button class="x2" data-m="close" aria-label="Close">✕</button></div>
-      <div class="adm-tabs">${T('overview', 'Overview')}${T('web', 'Web')}${T('desktop', 'Desktop')}${T('activity', 'Activity')}</div>${body}</div>`;
+      <div class="adm-tabs">${T('overview', 'Overview')}${T('web', 'Web')}${T('desktop', 'Desktop')}${T('launch', 'Launch')}${T('activity', 'Activity')}</div>${body}</div>`;
   };
   await render();
   const after = async () => { onDone?.(); await render(); };
@@ -3649,6 +3744,25 @@ async function openManage(g0, onDone) {
     card.innerHTML = await admActivityHTML(+sel.value, card.dataset.game || null, !!card.dataset.table); card.style.opacity = '';
   });
   d.addEventListener('submit', async e => {
+    if (e.target.id === 'mlc') {
+      e.preventDefault();
+      const g = fresh(), f = e.target, msg = d.querySelector('#mlcm'), btn = f.querySelector('button[type=submit]'); btn.disabled = true; msg.textContent = 'Saving…';
+      let newP = null;
+      try {
+        const patch = { launch_fullscreen: f.launch_fullscreen.checked };
+        if (f.launch_check) patch.launch_check = f.launch_check.value;
+        const file = f.prescreen && f.prescreen.files[0];
+        if (file) {
+          if (!/^image\//.test(file.type)) throw new Error('Choose an image file.');
+          newP = `${g.id}/prescreen-${Date.now()}.jpg`; await up('covers', newP, await processCover(file, 1600), 'image/jpeg'); patch.prescreen_path = newP;
+        } else if (f.prescreen_clear && f.prescreen_clear.checked) patch.prescreen_path = null;
+        const { error } = await sb.from('games').update(patch).eq('id', g.id);
+        if (error) { if (newP) await rm('covers', newP); throw new Error(/launch_check|launch_fullscreen|prescreen_path/.test(error.message) ? 'Run launcher-everything.sql in Supabase first.' : error.message); }
+        if (Object.prototype.hasOwnProperty.call(patch, 'prescreen_path') && g.prescreen_path) await rm('covers', g.prescreen_path);
+        Object.assign(g, patch); if (g0 !== g) Object.assign(g0, patch); await after();
+      } catch (err) { msg.textContent = err.message || 'Could not save.'; btn.disabled = false; }
+      return;
+    }
     if (e.target.id !== 'mav') return; e.preventDefault();
     const g = fresh(), v = e.target.available_on.value, msg = d.querySelector('#mavm');
     const { error } = await sb.from('games').update({ available_on: v }).eq('id', g.id);
@@ -3860,11 +3974,16 @@ function myStatus() {
 }
 
 /* ---- data ---- */
-async function socialLoad() {
+async function socialLoad(auto) {
   const me = state.user && state.user.id; if (!me || !sb) return;
+  if (navigator.onLine === false) return;
+  social.lastLoad = Date.now();
+  /* a load started by the timer skips what rarely changes, and does the full set every few minutes; a load someone asked for is always full */
+  const slowNow = !auto || !social.loaded || !social.slowAt || Date.now() >= social.slowAt;
+  if (slowNow) social.slowAt = Date.now() + (paceMode() === 'live' ? 180000 : 600000);
   try {
     const [pr, fr, ms] = await Promise.all([
-      sb.from('profiles').select('*').eq('id', me).maybeSingle(),
+      slowNow ? sb.from('profiles').select('*').eq('id', me).maybeSingle() : Promise.resolve({ data: social.profile }),
       sb.from('friendships').select('*'),
       sb.from('messages').select('*').order('created_at', { ascending: false }).limit(300),
     ]);
@@ -3879,8 +3998,9 @@ async function socialLoad() {
     const accepted = rows.filter(r => r.status === 'accepted').map(other);
     let pres = {};
     if (ids.length) {
+      const need = slowNow ? ids : ids.filter(id => !social.names[id]);
       const [p2, pe] = await Promise.all([
-        sb.from('profiles').select('*').in('id', ids),
+        need.length ? sb.from('profiles').select('*').in('id', need) : Promise.resolve({ data: [] }),
         accepted.length ? sb.from('presence').select('*').in('user_id', accepted) : Promise.resolve({ data: [] }),
       ]);
       (p2.data || []).forEach(p => { social.names[p.id] = p.username; social.av[p.username] = p.avatar || ''; });
@@ -3891,9 +4011,9 @@ async function socialLoad() {
     social.incoming = rows.filter(r => r.status === 'pending' && r.addressee === me).map(r => ({ id: r.requester, fid: r.id, name: uname(r.requester) }));
     social.outgoing = rows.filter(r => r.status === 'pending' && r.requester === me).map(r => ({ id: r.addressee, fid: r.id, name: uname(r.addressee) }));
     social.recent = ms.data || [];
-    try { const bl = await sb.from('blocks').select('blocked'); if (!bl.error) { social.blocksOk = true; social.blocked = new Set((bl.data || []).map(r => r.blocked)); } else social.blocksOk = false; } catch (e) {}
+    if (slowNow) try { const bl = await sb.from('blocks').select('blocked'); if (!bl.error) { social.blocksOk = true; social.blocked = new Set((bl.data || []).map(r => r.blocked)); } else social.blocksOk = false; } catch (e) {}
     social.incoming = social.incoming.filter(r => !social.blocked.has(r.id));
-    await loadGroups();
+    await loadGroups(!slowNow);
     recount();
     notifyNew();
     social.loaded = true;
@@ -4238,17 +4358,18 @@ function recount() {
   const me = state.user.id;
   social.unread = social.recent.filter(m => m.recipient === me && !m.read_at).length + social.groups.reduce((n, g) => n + gUnread(g), 0);
 }
-async function loadGroups() {
+async function loadGroups(fast) {                       // fast: reuse the member and chat lists, fetch only the messages
   if (social.groupsOk === false) return;
   const me = state.user.id;
   try {
     const [gm, gc, gx] = await Promise.all([
-      sb.from('group_members').select('*'),
-      sb.from('group_chats').select('*'),
+      fast && social._gm ? Promise.resolve(social._gm) : sb.from('group_members').select('*'),
+      fast && social._gc ? Promise.resolve(social._gc) : sb.from('group_chats').select('*'),
       sb.from('group_messages').select('*').order('created_at', { ascending: false }).limit(400),
     ]);
     const bad = [gm, gc, gx].find(r => r.error);
     if (bad) { if (setupErr(bad.error)) social.groupsOk = false; return; }
+    social._gm = gm; social._gc = gc;
     const mem = gm.data || [];
     const unk = [...new Set(mem.map(m => m.user_id))].filter(id => !social.names[id]);
     if (unk.length) { const r = await sb.from('profiles').select('*').in('id', unk); (r.data || []).forEach(p => { social.names[p.id] = p.username; social.av[p.username] = p.avatar || ''; }); }
@@ -4354,7 +4475,7 @@ async function leaveGroup(gid) {
 
 async function beat() {
   if (!sb || !state.user || DEMO || !social.setup) return;
-  const row = { user_id: state.user.id, playing_game_id: social.nowPlaying, last_seen: new Date().toISOString() };
+  const row = { user_id: state.user.id, playing_game_id: prefs.hideplay ? null : social.nowPlaying, last_seen: new Date().toISOString() };
   try {
     if (social.presCols !== false) {
       const { error } = await sb.from('presence').upsert({ ...row, party_id: party.id || null, party_size: party.id ? party.members.length : 0 });
@@ -4368,19 +4489,40 @@ function setPlaying(id) { social.nowPlaying = id && /^[0-9a-f-]{36}$/i.test(id) 
 
 /* ---- timers ---- */
 function socialStop() { WT.clear(social.timer); WT.clear(social.beatT); WT.clear(call.pollT); }
-function socialStart() { socialStop(); callStartPolling(); social.timer = WT.set(socialTick, 3000); social.beatT = WT.set(beat, 45000); beat(); }
+function socialStart() { socialStop(); callStartPolling(); social.timer = WT.set(socialTick, 3000); social.beatT = WT.set(beat, 60000); beat(); }
+/* ---- polling pace. Every check the page makes against Supabase is a logged request, so it checks quickly only when
+   someone is looking and slowly otherwise: window in the background, a game running, or no input for a few minutes.
+   Timer-driven refreshes also skip data that rarely changes (your profile, friends' profiles, blocks, group members). ---- */
+const act = { t: Date.now() };
+['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, () => { act.t = Date.now(); }, { passive: true, capture: true }));
+const PACE = { social: { live: 20000, panel: 8000, bg: 45000, idle: 120000, call: 20000 }, calls: { live: 5000, bg: 12000, idle: 20000, call: 1500 } };
+function paceMode() {
+  if (call.state !== 'idle' || party.id) return 'call';                       // a call or party is on: stay quick
+  if (typeof appRun !== 'undefined' && appRun.size) return 'bg';               // a launcher game has its own window open
+  if (!playerEl.hidden) return 'bg';                                           // a web game is open in this page
+  const quiet = Date.now() - act.t;
+  if (document.hidden || !document.hasFocus()) return quiet > 600000 ? 'idle' : 'bg';
+  return quiet > 300000 ? 'idle' : 'live';
+}
+const socialMs = mode => (mode === 'live' && social.open ? PACE.social.panel : PACE.social[mode] || PACE.social.live);
+const callMs = mode => PACE.calls[mode] || PACE.calls.live;
 async function socialTick() {
   if (!state.user) return;
   social.tick++;
-  /* keep polling in background tabs too, so desktop notifications still arrive */
-  if (social.open && !document.hidden && social.view === 'thread') await loadThread();
-  if (social.open && !document.hidden && social.view === 'gthread') await loadGThread();
-  if (social.tick % 4 === 0) sessionCheck();
-  if (social.tick % 2 === 0) { await socialLoad(); socialAfter(); }
+  if (navigator.onLine === false) return;
+  const mode = paceMode();
+  /* an open chat refreshes quickly, but only while someone is looking at it */
+  if (mode === 'live' || mode === 'call') {
+    if (social.open && !document.hidden && social.view === 'thread') await loadThread();
+    if (social.open && !document.hidden && social.view === 'gthread') await loadGThread();
+  }
+  if (Date.now() - (sess.t || 0) > 300000) { sess.t = Date.now(); sessionCheck(); }
+  if (Date.now() - (social.lastLoad || 0) >= socialMs(mode) - 600) { await socialLoad(true); socialAfter(); }
 }
 async function socialInit() {
   socialStop(); { const uid = state.user ? state.user.id : null; if (call.state !== 'idle' && call.uid !== uid) callReset(); if (party.id && call.uid !== uid) partyLeave(true); call.uid = uid; }
   Object.assign(social, { friends: [], incoming: [], outgoing: [], pres: {}, recent: [], thread: [], results: [], profile: null, loaded: false, unread: 0, nSeen: null, blocked: new Set(), peer: null, view: 'main', setup: true, groups: [], gmsgs: [], gthread: [], gid: null, groupsOk: true, presCols: true });
+  social._gm = social._gc = null; social.slowAt = 0;
   if (!state.user || !sb) { if (social.open) soRender(); return; }
   await socialLoad();
   socialStart();
@@ -4390,6 +4532,7 @@ function socialPrompt() {
   if (state.user && social.loaded && social.setup && !social.profile && !social.prompted) { social.prompted = true; openUsername(); }
 }
 function socialAfter() {
+  fpPaint();
   const b = socialBadge();
   const gf = $('#gcfr'); if (gf) gf.textContent = 'Friends' + (b ? ` (${b})` : '');
   if (b !== lastBadge) renderUser();
@@ -4897,7 +5040,8 @@ document.addEventListener('keydown', e => {
   if (pcEl) { closePCard(); return; }
   if (cw.open && !cw.min) cwClose(); else if (!acEl.hidden) closeAcct(); else if (social.open) closeSocial();
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && state.user && social.setup) { socialLoad().then(socialAfter); beat(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && state.user && social.setup) { call.lastPoll = 0; socialLoad().then(socialAfter); beat(); } });
+addEventListener('focus', () => { if (state.user && social.setup && Date.now() - (social.lastLoad || 0) > 15000) { call.lastPoll = 0; socialLoad(true).then(socialAfter); } });
 
 /* ---------------- DisCall: the Messages tab is DisCall, not the old chats. Friends stay Jakxng friends. ---------------- */
 const DC_HOME = 'https://discall.pages.dev', DC_APP = DC_HOME + '/app/';
@@ -5147,6 +5291,8 @@ callEl.addEventListener('click', e => {
 });
 async function callPoll() {
   if (!state.user || !sb || DEMO || !call.setup) return;
+  if (navigator.onLine === false) return;
+  { const now = Date.now(); if (now - (call.lastPoll || 0) < callMs(paceMode()) - 400) return; call.lastPoll = now; }
   const me = state.user.id;
   const { data, error } = await sb.from('call_signals').select('*').eq('recipient', me).order('id');
   if (error) { if (setupErr(error)) call.setup = false; return; }

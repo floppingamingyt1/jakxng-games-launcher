@@ -142,3 +142,26 @@ When a game is already installed and the new version is a single zip, the launch
 - **Play without internet:** the game window's web requests (http, https, websocket, ftp) are cancelled by the launcher (`nonet.js`, hooked to `session.webRequest.onBeforeRequest`), and WebRTC is limited to proxied traffic. The game's own files still load, and games can read `window.jakxngGame.offline` to show an offline message. The block ends when that window closes, so the next launch asks again until the game is updated.
 - **Not covered:** web games always need the internet, so this does not apply to them. It could not be tried in real Electron here, so check it once on Windows: play an out-of-date game without the update and confirm its online features fail.
 
+
+## Friends playing now
+- The Store and the Library show a **Friends playing now** row when friends are in a game. Each tile has the friend, the game and one button: Play if it is installed, Install or Update if not, or the download progress. Web games use the web player.
+- A game's page says who is playing it. Friends who are offline or in no game never show.
+- Settings has **Don't show what I'm playing**. When it is on, your status stops saying the game straight away.
+
+## Keeping Supabase log volume low
+The app and the website used to ask Supabase for updates every 1.5 to 6 seconds, about 136 requests a minute. Now:
+- Friends and chat refresh about every 20 s in front, 45 s when a game or the window is in the background, and every 2 minutes after 5 idle minutes. Profiles, blocks and groups reload only every 3 to 10 minutes.
+- The call check runs every 5 s in front, 12 s in the background and 1.5 s during a call or party.
+- The session check runs every 5 minutes and the online signal every 60 s.
+- Nothing refreshes while offline, and returning to the window refreshes once.
+- In the test harness this was about 25 requests a minute in front and 10 in the background. Check Supabase's usage page after a few days for the real number.
+- Not done: Realtime push, which would remove most polling but needs a database change and a test on your real project.
+
+## Launch screen, file check and full screen
+Set per game in the admin panel: **Manage, Launch** (website admin and the launcher's own admin). Run `launcher-everything.sql` once to add the columns (`launch_check`, `launch_fullscreen`, `prescreen_path`).
+- **Open in full screen:** the game window opens full screen. F11 leaves it. Works for launcher and web games.
+- **Launch screen: Off** opens the game straight away, as before. **Pre-screen only** shows a small window with a picture, "Initializing" and "Starting game" and a progress bar, then the game. **Pre-screen and file check** adds "Checking game files".
+- **Picture:** the pre-screen picture you upload, else the game's banner, else its cover, else the game title on a dark background. The last picture is kept on the computer, so it still shows offline.
+- **File check:** compares the files in `current` with `manifest.json`, the list saved when the game was installed or updated. The first check reads every file once and writes `verified.json` (size and modified time of each verified file). After that only files whose size or time changed are read, so a big game is checked in a moment. Files the game creates itself (saves, caches) are not in the list and are ignored.
+- **If files are missing or changed:** the pre-screen offers **Repair**, **Play anyway** and **Close**. Repair downloads just those files again (the same smaller-update download, with the bad files forced). Games installed by a very old launcher have no saved list and are let through.
+- **Limits:** this stops casual edits, not a determined person, who can also change the saved list. A game that rewrites its own shipped files will show as changed, so Play anyway is always there. If the check itself breaks, the game still starts.

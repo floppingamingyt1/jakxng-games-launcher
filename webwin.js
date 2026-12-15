@@ -13,16 +13,16 @@ const hostFor = id => 'w' + crypto.createHash('sha1').update(String(id)).digest(
 // What the launcher page may ask for: either a hosted link, or the game's own html text.
 function validate(o) {
   const id = String((o && o.id) || '').slice(0, 80), title = cleanTitle(o && o.title), icon = cleanIcon(o && o.icon);
-  const url = String((o && o.url) || ''), html = o && typeof o.html === 'string' ? o.html : null;
+  const fullscreen = !!(o && o.fullscreen === true), url = String((o && o.url) || ''), html = o && typeof o.html === 'string' ? o.html : null;
   if (!id) return { ok: false, message: 'This game could not be opened.' };
   if (url) {
     let u; try { u = new URL(url); } catch { return { ok: false, message: 'This game has a bad link.' }; }
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return { ok: false, message: 'This game has a bad link.' };
-    return { ok: true, id, title, icon, url: u.href, html: null };
+    return { ok: true, id, title, icon, fullscreen, url: u.href, html: null };
   }
   if (html == null || !html.length) return { ok: false, message: 'This game could not be loaded.' };
   if (html.length > MAX_HTML) return { ok: false, message: 'This game file is too big to open here.' };
-  return { ok: true, id, title, icon, url: '', html };
+  return { ok: true, id, title, icon, fullscreen, url: '', html };
 }
 
 // A web game window stays on its own pages. Anything else opens in the normal browser.

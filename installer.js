@@ -23,6 +23,9 @@ function check(o) {
     if (!['base', 'update'].includes(b.kind) || !SHA_RE.test(b.sha256 || '') || !Number.isInteger(b.size) || b.size <= 0 || b.size > 10 * GB) throw new InstallError('bad_build', 'Bad build details.');
     if (!/^[A-Za-z0-9._ -]{1,200}$/.test(b.name || '')) throw new InstallError('bad_build', 'Bad file name.');
   }
+  if (o.repair != null) {                                                    // a repair names the files to fetch again
+    if (!Array.isArray(o.repair) || o.repair.length > 5000 || o.repair.some(r => typeof r !== 'string' || !r || r.length > 400 || r.startsWith('/') || /^[A-Za-z]:/.test(r) || r.split('/').some(p => p === '..' || p === '' || p === '.'))) throw new InstallError('bad_repair', 'Bad repair list.');
+  }
   if (!o.downloadUrl) throw new InstallError('not_configured', 'The download service is not set up yet.');
   if (!(typeof o.token === 'function' ? o.token() : o.token)) throw new InstallError('login_required', 'Log in to install games.');
   return entry;
@@ -62,11 +65,11 @@ async function installGame({ gamesDir, tmpDir, opts, launcherVersion = '0.0.0', 
     let manifest = null, stats = { downloaded: total, saved: 0, delta: false };
 
     /* 1. a smaller update: only when a game is already installed at an older version and the update is one zip */
-    if (!noDelta && hadOld && installed && olderThan(installed.version, opts.version) && opts.builds.length === 1) {
+    if (!noDelta && hadOld && installed && (olderThan(installed.version, opts.version) || (opts.repair && opts.repair.length)) && opts.builds.length === 1) {
       try {
         onProgress({ id, phase: 'plan', done: 0, total: 0 });
         const client = createRangeClient({ url: urlFor(opts, 'base'), headers: hdrs, allowInsecure, signal: ac.signal });
-        const plan = await delta.planDelta({ client, expectSize: opts.builds[0].size, current: cur, gameDir, signal: ac.signal, onProgress: p => onProgress({ id, ...p }) });
+        const plan = await delta.planDelta({ client, expectSize: opts.builds[0].size, current: cur, gameDir, signal: ac.signal, onProgress: p => onProgress({ id, ...p }), force: opts.repair && opts.repair.length ? new Set(opts.repair) : null });
         const free = await freeBytes(gameDir), need = plan.need * 2 + minFree;
         if (free !== null && free < need) throw new InstallError('no_space', `Not enough free space. You need about ${Math.ceil(need / 1048576)} MB free.`);
         const r = await delta.runDelta({ client, plan, staging, current: cur, spanDir, signal: ac.signal, onProgress: p => onProgress({ id, ...p }) });

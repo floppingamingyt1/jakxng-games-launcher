@@ -17,7 +17,7 @@ function createQueue({ run, clear = async () => {}, maxActive = 1, onChange = ()
     const pos = i.status === 'queued' ? queued().indexOf(i) + 1 : 0;
     const left = i.total - i.done, eta = i.status === 'active' && i.speed > 0 && left > 0 && (i.phase === 'download' || i.phase === 'delta') ? Math.ceil(left / i.speed) : null;
     return { id: i.id, title: i.title, version: i.version, status: i.status, phase: i.phase, done: i.done, total: i.total, speed: i.status === 'active' ? i.speed : 0, eta,
-      queuePos: pos, error: i.error, result: i.result, addedAt: i.addedAt, startedAt: i.startedAt, finishedAt: i.finishedAt, update: !!i.opts.update };
+      queuePos: pos, error: i.error, result: i.result, addedAt: i.addedAt, startedAt: i.startedAt, finishedAt: i.finishedAt, update: !!i.opts.update, repairing: !!i.opts.repairing };
   }
 
   function pump() {

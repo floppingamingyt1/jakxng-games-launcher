@@ -52,3 +52,9 @@ test('the window shows the game name and cover, and only a clean small PNG is ac
   assert.equal(W.validate({ id: 'g', html: '<p>x</p>', icon: png }).icon, png);
   assert.equal(W.cleanTitle('  Hi\u0000there  '), 'Hi there'); assert.equal(W.cleanTitle('', 'Fallback'), 'Fallback'); assert.equal(W.cleanTitle(undefined), 'Game');
 });
+
+test('the full-screen choice is carried through and only a real true counts', () => {
+  assert.equal(W.validate({ id: 'a', url: 'https://x.test/g', fullscreen: true }).fullscreen, true);
+  assert.equal(W.validate({ id: 'a', html: '<b>x</b>', fullscreen: true }).fullscreen, true);
+  for (const v of [false, undefined, null, 'true', 1, {}]) assert.equal(W.validate({ id: 'a', url: 'https://x.test/g', fullscreen: v }).fullscreen, false, String(v));
+});

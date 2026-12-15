@@ -83,3 +83,16 @@ test('offline errors can be retried in one go when the connection returns', asyn
   const code = t.dm.list()[0].error.code; assert.ok(['offline', 'ECONNREFUSED'].includes(code) || /connect|reach|server/i.test(t.dm.list()[0].error.message), code);
   assert.equal(t.dm.retryOffline(), code === 'offline' ? 1 : 0);
 });
+
+test('a repair request carries its file list to the installer but keeps it out of the progress messages', async () => {
+  const z = g(1), t = await setup({ g1: z }), seen = [];
+  const dm = createDownloads({ gamesDir: path.join(t.root, 'Games'), tmpDir: path.join(t.root, '.dl'), downloadUrl: t.srv.url, launcherVersion: '0.2.0', allowInsecure: true, throttleMs: 10,
+    send: (ch, p) => t.msgs.push([ch, p]), install: async ({ opts, onProgress }) => { seen.push(opts.repair); onProgress({ id: opts.id, phase: 'download', done: 1, total: 1 }); return { id: opts.id, version: opts.version, bytes: 1 }; } });
+  const r = dm.add({ ...t.req('g1', z), repair: ['index.html', 'a/b.bin'] }); assert.equal(r.ok, true, JSON.stringify(r));
+  await wait(() => dm.list().every(i => i.status === 'done'));
+  assert.deepEqual(seen, [['index.html', 'a/b.bin']]);
+  assert.ok(!JSON.stringify(t.msgs).includes('a/b.bin'), 'the file list must not travel in every progress message');
+  const done = t.msgs.filter(m => m[0] === 'jgl:downloads:done').pop()[1]; assert.equal(done.repair, true);
+  assert.equal(dm.add({ ...t.req('g1', z), repair: ['../x'] }).code, 'bad_repair');
+  await t.srv.close();
+});
