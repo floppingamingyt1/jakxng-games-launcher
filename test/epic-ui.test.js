@@ -10,12 +10,9 @@ let ok = 0, bad = 0; const t = (n, c, x) => { if (c) { ok++; console.log('ok  -'
   await p.locator('.nav[data-nav="library"]').click(); await p.waitForTimeout(400);
   const titles = () => p.evaluate(() => [...document.querySelectorAll('#lcGrid .lc h3')].map(x => x.textContent));
   t('the Library only lists games you have got (not every game)', JSON.stringify(await titles()) === '["Alpha Run","The Siege"]', await titles());
-  t('it shows "Showing 1–2 of 2" and the Filters panel', /Showing 1–2 of 2/.test(await p.locator('#lcCount').innerText()) && await p.locator('.lf').count() === 1);
+  t('it shows "Showing 1–2 of 2" and no Filters panel', /Showing 1–2 of 2/.test(await p.locator('#lcCount').innerText()) && await p.locator('.lf').count() === 0);
   t('cards show an achievements line and an Install button', /0\/5 Achievements/.test(await p.locator('.lc').first().innerText()) && await p.locator('.lc .pl[data-lc="install"]').count() === 2);
   t('there is no Downloads tab in the sidebar, but a button at the bottom', await p.locator('.nav[data-nav="downloads"]').count() === 0 && await p.locator('#navDl.dlbtn').count() === 1);
-  // filters
-  await p.fill('#lfq', 'alp'); t('Title filter narrows the grid', JSON.stringify(await titles()) === '["Alpha Run"]'); await p.fill('#lfq', '');
-  await p.locator('[data-lfset="genre"][value="Action"]').check(); t('Genre filter works', JSON.stringify(await titles()) === '["The Siege"]'); await p.locator('[data-lfset="genre"][value="Action"]').uncheck();
   // sort
   await p.locator('[data-sort]').click(); await p.getByRole('menuitem', { name: 'Recently Added' }).click(); await p.waitForTimeout(200);
   t('Recently Added puts the newest first', JSON.stringify(await titles()) === '["Alpha Run","The Siege"]' || JSON.stringify(await titles()) === '["The Siege","Alpha Run"]');

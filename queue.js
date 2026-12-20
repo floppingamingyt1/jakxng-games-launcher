@@ -17,7 +17,26 @@ function createQueue({ run, clear = async () => {}, maxActive = 1, onChange = ()
     const pos = i.status === 'queued' ? queued().indexOf(i) + 1 : 0;
     const left = i.total - i.done, eta = i.status === 'active' && i.speed > 0 && left > 0 && (i.phase === 'download' || i.phase === 'delta') ? Math.ceil(left / i.speed) : null;
     return { id: i.id, title: i.title, version: i.version, status: i.status, phase: i.phase, done: i.done, total: i.total, speed: i.status === 'active' ? i.speed : 0, eta,
+      read: i.status === 'active' && i.meter ? Math.round(i.meter.read) : 0, write: i.status === 'active' && i.meter ? Math.round(i.meter.write) : 0, ops: i.status === 'active' && i.meter ? Math.round(i.meter.ops * 10) / 10 : 0,
       queuePos: pos, error: i.error, result: i.result, addedAt: i.addedAt, startedAt: i.startedAt, finishedAt: i.finishedAt, update: !!i.opts.update, repairing: !!i.opts.repairing };
+  }
+
+  /** Works out how fast the disk is being read and written (and how many files are written a second) from the progress the installer reports. */
+  function meter(i, p, t) {
+    const m = i.meter || (i.meter = { t, phase: '', cd: 0, cf: 0, pd: 0, pf: 0, zip: 0, read: 0, write: 0, ops: 0 });
+    const ph = p.phase || m.phase;
+    if (ph === 'download' && typeof p.total === 'number') m.zip = Math.max(m.zip, p.total);
+    if (typeof p.done === 'number' && typeof p.total === 'number') m.cd = p.done;
+    if (typeof p.files === 'number') m.cf = p.files;
+    if (ph !== m.phase) { Object.assign(m, { phase: ph, t, pd: m.cd, pf: m.cf, read: 0, write: 0, ops: 0 }); return; }
+    if (t - m.t < 400) return;
+    const dt = (t - m.t) / 1000, rate = Math.max(0, m.cd - m.pd) / dt;
+    let r = 0, w = 0, o = 0;
+    if (ph === 'download' || ph === 'delta') w = rate;                       // bytes arriving are written straight to disk
+    else if (ph === 'verify') r = rate;                                      // checking the file reads it back
+    else if (ph === 'unpack') { w = rate; r = i.total ? rate * Math.min(1, m.zip / i.total) : 0; o = Math.max(0, m.cf - m.pf) / dt; }   // reads the zip, writes the files
+    m.read = m.read * 0.4 + r * 0.6; m.write = m.write * 0.4 + w * 0.6; m.ops = m.ops * 0.4 + o * 0.6;
+    m.pd = m.cd; m.pf = m.cf; m.t = t;
   }
 
   function pump() {
@@ -29,7 +48,7 @@ function createQueue({ run, clear = async () => {}, maxActive = 1, onChange = ()
 
   function start(i) {
     const ac = new AbortController();
-    Object.assign(i, { status: 'active', running: true, ac, intent: null, error: null, phase: 'plan', speed: 0, startedAt: i.startedAt || now() });
+    Object.assign(i, { status: 'active', running: true, ac, intent: null, error: null, phase: 'plan', speed: 0, meter: null, startedAt: i.startedAt || now() });
     emit();
     let last = 0;
     let p; try { p = Promise.resolve(run(i.opts, {
@@ -38,6 +57,7 @@ function createQueue({ run, clear = async () => {}, maxActive = 1, onChange = ()
         if (i.ac !== ac || !i.running) return;
         const t = now();
         i.phase = p.phase || i.phase;
+        meter(i, p, t);
         if (typeof p.total === 'number') { i.total = p.total; i.done = Math.min(p.done || 0, p.total || (p.done || 0)); }
         if (p.phase === 'download' || p.phase === 'delta') i.speed = p.speed || i.speed; else i.speed = 0;
         if (t - last >= 100 || p.phase === 'finish') { last = t; emit(); }     // progress arrives very often; the page only needs a few updates a second

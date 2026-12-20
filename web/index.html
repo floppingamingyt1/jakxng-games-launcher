@@ -1166,12 +1166,6 @@ kbd{display:inline-block;min-width:26px;text-align:center;padding:3px 8px;border
 /* downloads page */
 .lh .dlhb{margin-left:auto;display:flex;gap:8px}
 .dlhb .btn,.dli .btn{display:inline-flex;align-items:center;gap:7px}
-.dlstats{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:12px;margin:22px 0 6px}
-.dlst{background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:16px 18px;min-width:0}
-.dlst small{display:block;color:var(--mu);font-weight:600;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
-.dlst>b{display:block;margin-top:6px;font-size:28px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.dlspd{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:6px}.dlspd b{font-size:28px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.dlspd #dlSparkBox{flex:1;min-width:80px;max-width:220px;color:var(--ac2);line-height:0}.dlspd svg{width:100%;height:38px}
 .dlsec{display:flex;align-items:center;gap:10px;margin:26px 0 10px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mu)}
 .dlsec em{font-style:normal;background:var(--s2);color:var(--tx);border-radius:99px;padding:1px 9px;font-size:12px;letter-spacing:0}
 .dlsec .btn{margin-left:auto;text-transform:none;letter-spacing:0}
@@ -1195,7 +1189,7 @@ kbd{display:inline-block;min-width:26px;text-align:center;padding:3px 8px;border
 .dli.error{border-color:rgba(255,122,138,.5);background:rgba(255,122,138,.06)}.dli.error .dll{color:var(--bad)}
 .dli.done{padding:10px 14px}.dli.done .dlc{width:40px;height:40px;font-size:16px;border-radius:10px}.dli.done .dll{margin-top:1px}
 .dl-tick{width:26px;height:26px;border-radius:50%;background:rgba(61,220,132,.16);color:var(--ok);display:grid;place-items:center;flex:none}
-@media(max-width:760px){.dlstats{grid-template-columns:1fr 1fr}.dlst.wide{grid-column:1/-1}.dli{flex-wrap:wrap}.dli .dlm{flex-basis:calc(100% - 70px)}.dlb2{width:100%}.dlb2 .btn{flex:1;justify-content:center}.dli.feature .dlc{width:64px;height:64px}.lh h1{font-size:38px}}
+@media(max-width:760px){.dli{flex-wrap:wrap}.dli .dlm{flex-basis:calc(100% - 70px)}.dlb2{width:100%}.dlb2 .btn{flex:1;justify-content:center}.dli.feature .dlc{width:64px;height:64px}.lh h1{font-size:38px}}
 @media(prefers-reduced-motion:reduce){.insbar i{transition:none}}
 
 /* game page */
@@ -1232,7 +1226,7 @@ kbd{display:inline-block;min-width:26px;text-align:center;padding:3px 8px;border
 .gp-list{display:flex;flex-direction:column;gap:12px}.gp-add{display:flex;gap:14px;background:var(--s1);border-radius:10px;padding:12px}.gp-add img,.gp-add i{width:120px;aspect-ratio:16/9;border-radius:8px;object-fit:cover;background:var(--s2);flex:0 0 auto}.gp-add p{margin:4px 0 0;color:var(--mu)}
 .gp-faq{background:var(--s1);border-radius:10px;padding:12px 16px}.gp-faq summary{cursor:pointer;font-weight:600}.gp-faq p{color:var(--mu);margin:8px 0 0;white-space:pre-wrap}
 @media (max-width:860px){.gp-wrap{grid-template-columns:1fr}.gp-r{position:static;order:-1}}
-.gp-ed3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.gp-ed-media{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.gp-edm{position:relative;width:96px;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:var(--s2);display:grid;place-items:center}.gp-edm img{width:100%;height:100%;object-fit:cover}.gp-edm button{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:20px;height:20px;background:rgba(0,0,0,.7);color:#fff;cursor:pointer}
+.gp-ed3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.gp-ed-media{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.gp-edm{position:relative;width:96px;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:var(--s2);display:grid;place-items:center}.gp-edm img{width:100%;height:100%;object-fit:cover}.gp-edm>button.x{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:20px;height:20px;background:rgba(0,0,0,.7);color:#fff;cursor:pointer}
 /* checkout */
 .gpco{position:fixed;inset:0;z-index:70;background:#f2f2f2;color:#111;overflow:auto}
 .co-top{display:flex;gap:16px;align-items:center;padding:14px 26px;background:#fff;border-bottom:1px solid #ddd}.co-top button{background:none;border:0;font:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px;color:#111}
@@ -1247,7 +1241,7 @@ kbd{display:inline-block;min-width:26px;text-align:center;padding:3px 8px;border
 .co-spin{width:46px;height:46px;border-radius:50%;border:4px solid #ddd;border-top-color:#0078f2;animation:cospin 1s linear infinite}@keyframes cospin{to{transform:rotate(360deg)}}
 @media (max-width:820px){.co-wrap{grid-template-columns:1fr}}
 /* epic library */
-.lcw{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:24px;align-items:start}
+.lcw{display:block}
 .lcg.list{grid-template-columns:1fr;gap:10px}
 .lc-count{color:var(--mu);font-size:13px;margin:4px 0 14px}
 .lc{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -1264,12 +1258,7 @@ kbd{display:inline-block;min-width:26px;text-align:center;padding:3px 8px;border
 .lc-b:hover:not(:disabled){filter:brightness(1.12)}
 .lcg.list .lc{flex-direction:row;align-items:center;gap:14px;background:var(--s1);border-radius:10px;padding:8px}
 .lcg.list .lc-art{width:64px;flex:0 0 auto;font-size:26px}.lcg.list .lc-m{flex:1}.lcg.list .lc-ach{flex:0 0 130px}.lcg.list .pl{flex:0 0 130px}
-.lf{position:sticky;top:10px;display:flex;flex-direction:column;gap:10px;background:var(--s1);border-radius:12px;padding:14px}
-.lf h3{margin:0}.lf input[type=search]{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit}
-.lf-row{display:flex;justify-content:space-between;align-items:center}
-.lf-sec{border-top:1px solid var(--line);padding-top:8px}.lf-sec summary{cursor:pointer;font-weight:600}
 .lf-chk{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:14px}
-@media (max-width:980px){.lcw{grid-template-columns:1fr}.lf{position:static;order:-1}}
 /* bottom-left downloads button */
 .nav.dlbtn{position:relative;margin-top:auto;width:46px;height:46px;padding:0;border-radius:50%;justify-content:center;background:var(--s2)}
 .nav.dlbtn span:not(.dlbadge){display:none}
@@ -1281,6 +1270,20 @@ kbd{display:inline-block;min-width:26px;text-align:center;padding:3px 8px;border
 .lc-eulat{max-height:42vh;overflow:auto;white-space:pre-wrap;background:var(--s1);border-radius:8px;padding:12px;font:13px/1.5 inherit;margin:12px 0}
 .lnk{background:none;border:0;color:#2f8cff;cursor:pointer;font:inherit;padding:0}
 .mg-r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.mg-r small{display:block;color:var(--mu);margin-top:2px}.mg-r .btn+.btn{margin-left:6px}
+
+/* downloads panel */
+.dlpanel .dlph{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:0 0 12px}.dlpanel .lh h1{font-size:20px;margin:0}.dlsub{margin:2px 0 0;color:var(--mu);font-size:13px}
+.dlgraph{background:var(--s1);border-radius:12px;padding:12px 14px;margin-bottom:14px}.dlg-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:6px}
+.dlg-top small{display:block;color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.04em}.dlg-top b{font-size:22px}.dlg-r{display:flex;gap:16px}.dlg-r b{font-size:14px}
+.dlpanel #dlSpark{width:100%;height:84px;color:#2f8cff;display:block}.dlg-ax{display:flex;justify-content:space-between;color:var(--mu);font-size:11px;margin-top:2px}
+
+.dlminis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:-6px 0 14px}.dlmini{background:var(--s1);border-radius:10px;padding:8px 10px;min-width:0}
+.dlmini small{display:block;color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.04em}.dlmini b{font-size:13px}.dlmini svg{width:100%;height:36px;display:block;margin-top:4px}
+
+.gp-drop{border:2px dashed var(--line);border-radius:10px;padding:16px;text-align:center;cursor:pointer;color:var(--mu);margin:8px 0}.gp-drop small{display:block;margin-top:4px;font-size:12px}.gp-drop.over,.gp-drop:hover,.gp-drop:focus-visible{border-color:#ffc928;color:var(--tx);outline:0}
+.gp-edm.cov{outline:2px solid #ffc928}.gp-edm .gp-edc{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:2px;background:rgba(0,0,0,.6);padding:2px}.gp-edc button{border:0;background:none;color:#fff;cursor:pointer;font-size:11px;padding:1px 4px}.gp-edc button:disabled{opacity:.3;cursor:default}.gp-edm.new::after{content:'new';position:absolute;top:2px;left:3px;font-size:10px;background:#ffc928;color:#1a1400;border-radius:3px;padding:0 4px}
+
+.wn-t{white-space:pre-wrap;line-height:1.55;max-height:46vh;overflow:auto;background:var(--s1);border-radius:10px;padding:12px 14px;margin:12px 0;color:var(--tx)}
 </style>
 </head>
 <body>
@@ -1595,29 +1598,6 @@ const featured = () => {
   const picked = libGames().filter(g => g.featured).sort(byUpdated).slice(0, 6);
   return picked.length ? picked : [...libGames()].sort(byUpdated).slice(0, 6);
 };
-function featHTML(f) {
-  const g = f[state.hero], b = badgeFor(g), ban = bannerSrc(g), cov = coverSrc(g), src = ban || cov, fav = state.favs.has(g.id);
-  const h = hue(g.title);
-  return `<div class="fb" style="--fbg:hsl(${h} 28% 13%)"><div class="fart${ban ? ' banner' : ''}" style="${coverBg(g)}">${src ? `<img alt="" src="${esc(src)}"${ban && cov ? ` data-f="${esc(cov)}" onerror="if(this.dataset.f){this.src=this.dataset.f;this.removeAttribute('data-f');this.parentNode.classList.remove('banner')}else this.remove()"` : ' onerror="this.remove()"'}>` : `<span class="ph">${ini(g)}</span>`}</div>
-    <div class="fx"><div class="flab">${b ? (b.c === 'new' ? 'NEW' : 'UPDATED') : 'OUT NOW'}</div><h2>${esc(g.title)}</h2>
-    ${g.description ? `<p class="fd">${esc(g.description)}</p>` : ''}<p class="fv">Version ${g.version}, updated ${fmtDate(g.updated_at)}</p>
-    <div class="fbtn"><button class="buy" data-play="${esc(g.id)}">PLAY NOW</button>
-    <button class="wish" data-fav="${esc(g.id)}">${fav ? I.check : I.plus} ${fav ? 'FAVOURITED' : 'ADD TO FAVOURITES'}</button></div></div></div>
-    <div class="hl">${f.map((x, i) => `<button class="hi ${i === state.hero ? 'on' : ''}" data-hero="${i}"><span class="ht" style="${coverBg(x)}">${ini(x)}${coverInner(x)}</span><span class="tt">${esc(x.title)}</span></button>`).join('')}</div>`;
-}
-const secHTML = (title, go, list) => `<section class="sec"><div class="sech"><h2><button data-go="${go}">${esc(title)} ${I.chevS}</button></h2>
-  <div class="arrows"><button class="arr" data-scroll="-1" aria-label="Previous">${I.chevL}</button><button class="arr" data-scroll="1" aria-label="Next">${I.chevR}</button></div></div>
-  <div class="track">${list.map(g => cardHTML(g, true)).join('')}</div></section>`;
-function railHTML() {
-  const list = [...libGames()].sort(byUpdated);
-  return `<section class="rail" id="rail"><div class="sech"><h2><button data-go="all:updated">New &amp; updated ${I.chevS}</button></h2></div>
-    <button class="rarr l" data-rail="-1" aria-label="Scroll left" hidden>${I.chevL}</button>
-    <div class="rtrack">${list.map(g => {
-      const b = badgeFor(g), src = bannerSrc(g) || coverSrc(g);
-      return `<article class="rt" data-id="${esc(g.id)}" style="${coverBg(g)}" title="${esc(g.title)}"><span class="initial">${ini(g)}</span>${src ? `<img loading="lazy" alt="" src="${esc(src)}" onerror="this.remove()">` : ''}${b ? `<span class="badge ${b.c}">${b.t}</span>` : ''}<span class="rts">Version ${g.version}, updated ${fmtDate(g.updated_at)}</span><span class="rtt">${esc(g.title)}</span></article>`;
-    }).join('')}</div>
-    <button class="rarr r" data-rail="1" aria-label="Scroll right" hidden>${I.chevR}</button></section>`;
-}
 function railInit() {
   const r = $('#rail'); if (!r) return;
   const tr = $('.rtrack', r), L = $('.rarr.l', r), R = $('.rarr.r', r);
@@ -1869,7 +1849,7 @@ function renderPage() {
     el.innerHTML = '<div class="sf-sk"></div><div class="sx-grid">' + Array(6).fill('<div class="sx-t sk"><div class="sx-a"></div></div>').join('') + '</div>';
     return;
   }
-  el.innerHTML = state.query.trim() ? searchHTML() : state.view === 'library' ? libraryHTML() : state.view === 'web' ? webHTML() : state.view === 'downloads' ? dlHTML() : storeHTML();
+  el.innerHTML = state.query.trim() ? searchHTML() : state.view === 'library' ? libraryHTML() : state.view === 'web' ? webHTML() : storeHTML();
   railInit();
 }
 
@@ -2434,17 +2414,6 @@ function openLogin(msg) {
 }
 
 /* ---- account ---- */
-function openAccount() {
-  const roleName = state.role === 'owner' ? 'Owner' : state.role === 'admin' ? 'Admin' : 'Player';
-  const d = sheet(`<div class="sheet-body pad"><h2>Account</h2><p class="sub">${esc(plainName(state.user.email))}</p>
-    <p style="margin:12px 0 0"><span class="pill">${roleName}</span></p>
-    <div class="row">${state.role ? '<button class="btn pri grow" data-act="admin">Open admin</button>' : ''}<button class="btn grow" data-act="out">Log out</button></div></div>`);
-  d.addEventListener('click', async e => {
-    const a = e.target.closest('[data-act]')?.dataset.act;
-    if (a === 'admin') { d.close(); openAdmin(); }
-    if (a === 'out') { d.close(); await sb.auth.signOut(); toast('Logged out'); }
-  });
-}
 
 /* ---- game detail ---- */
 function openDetail(id) {
@@ -2504,7 +2473,22 @@ function openDetail(id) {
 
 
 /* ---- store game page (Epic style) + fully editable page content + Get / checkout flow ---- */
-const P = g => (g && g.page && typeof g.page === 'object' && !Array.isArray(g.page) ? g.page : {});
+/* page content = what the admin saved on the game page, falling back to the older "store info" (meta) fields where those are filled in */
+const P = g => {
+  const pg = g && g.page && typeof g.page === 'object' && !Array.isArray(g.page) ? g.page : {};
+  const m = g && g.meta && typeof g.meta === 'object' ? g.meta : null;
+  if (!m) return pg;
+  const t = k => (m[k] == null ? '' : String(m[k]).trim());
+  const list = (v, sep) => String(v || '').split(sep).map(x => x.trim()).filter(Boolean);
+  const fb = {
+    developer: t('publisher'), publisher: t('publisher'), release: t('release'), size: t('size'),
+    genres: list(t('tags'), ','), features: list(t('features'), '\n'),
+    rating: t('age') || t('note') ? { label: t('age') ? t('age') + '+' : '', text: t('note'), note: '' } : undefined
+  };
+  const out = { ...pg };
+  for (const k of Object.keys(fb)) { const v = fb[k], cur = out[k]; if (v && !(Array.isArray(cur) ? cur.length : cur && (typeof cur !== 'object' || cur.label || cur.text))) out[k] = v; }
+  return out;
+};
 const safeUrl = u => (/^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '');
 const isVid = u => /\.(mp4|webm|ogg)(\?|#|$)/i.test(u);
 const lines = t => String(t || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
@@ -2542,7 +2526,7 @@ function gpHTML(g, tab, mi) {
   else if (tab === 'ad') body = `<div class="gp-list">${p.addons.map(a => `<div class="gp-add">${safeUrl(a.img) ? `<img alt="" src="${esc(safeUrl(a.img))}">` : '<i></i>'}<div><b>${esc(a.title || '')}</b><p>${esc(a.desc || '')}</p></div></div>`).join('')}</div>`;
   else body = `<div class="gp-list">${p.faq.map(f => `<details class="gp-faq"><summary>${esc(f.q || '')}</summary><p>${esc(f.a || '')}</p></details>`).join('')}</div>`;
   const rt = p.rating || {};
-  return `<div class="gp-top"><button class="gp-back" data-gp="close">${I.chevL} Back</button><span>${esc(g.title)}</span>${state.role ? '<button class="btn sm" data-gp="edit">Edit this page</button>' : ''}</div>
+  return `<div class="gp-top"><button class="gp-back" data-gp="close">${I.chevL} Back</button><span>${esc(g.title)}</span>${state.role ? '<button class="btn sm" data-gp="info">Details and store info</button><button class="btn sm" data-gp="edit">Edit this page</button>' : ''}</div>
   <div class="gp-wrap"><div class="gp-l"><h1>${esc(g.title)}</h1>
     <nav class="gp-tabs">${tabs.map(t => `<button class="${t[0] === tab ? 'on' : ''}" data-gp="t:${t[0]}">${t[1]}</button>`).join('')}</nav>${body}</div>
   <aside class="gp-r">${safeUrl(p.logo) ? `<img class="gp-logo" alt="${esc(g.title)}" src="${esc(safeUrl(p.logo))}">` : `<div class="gp-logo t">${esc(g.title)}</div>`}
@@ -2551,7 +2535,7 @@ function gpHTML(g, tab, mi) {
     <div class="gp-price">${esc(p.price || 'Free')}</div>
     ${gpBtn(g)}
     <button class="gp-sec" data-gp="fav">${state.favs.has(g.id) ? '♥ In favourites' : '♡ Add to favourites'}</button>
-    <dl class="gp-meta">${p.developer ? `<dt>Developer</dt><dd>${esc(p.developer)}</dd>` : ''}${p.publisher ? `<dt>Publisher</dt><dd>${esc(p.publisher)}</dd>` : ''}${p.release ? `<dt>Release date</dt><dd>${esc(p.release)}</dd>` : ''}<dt>Version</dt><dd>${esc(g.version)}</dd></dl></aside></div>`;
+    <dl class="gp-meta">${p.developer ? `<dt>Developer</dt><dd>${esc(p.developer)}</dd>` : ''}${p.publisher ? `<dt>Publisher</dt><dd>${esc(p.publisher)}</dd>` : ''}${p.release ? `<dt>Release date</dt><dd>${esc(p.release)}</dd>` : ''}${p.size ? `<dt>Size</dt><dd>${esc(p.size)}</dd>` : ''}<dt>Version</dt><dd>${esc(g.version)}</dd></dl></aside></div>`;
 }
 function openGamePage(id, tab) {
   const g = gameById(id); if (!g) return;
@@ -2575,6 +2559,7 @@ function openGamePage(id, tab) {
     else if (a === 'play') { gpClose(); play(g); }
     else if (a === 'lib') { gpClose(); go('library'); }
     else if (a === 'get') { if (!state.user) { openLogin('Log in to get games.'); return; } openCheckout(g); }
+    else if (a === 'info') { gpClose(); openDetail(g.id); }
     else if (a === 'edit') openPageEditor(g, () => { if (gpEl) paint(); });
   });
 }
@@ -2613,13 +2598,18 @@ function openCheckout(g) {
 /* admin: everything on the game page is editable (photos, text, tags, rating, add-ons, FAQ) */
 function openPageEditor(g, onDone) {
   const p = P(g), rt = p.rating || {};
-  let media = (p.media || []).filter(x => x && safeUrl(x.url)).map(x => ({ url: x.url, type: x.type }));
+  const covPath = u => { const i = String(u).indexOf('/covers/'); return i < 0 ? '' : String(u).slice(i + 8).split('?')[0]; };
+  let media = (p.media || []).filter(x => x && safeUrl(x.url)).map(x => ({ url: x.url, type: x.type === 'video' || isVid(x.url) ? 'video' : 'image', path: covPath(x.url) }));
+  media.forEach(m => { m.cover = !!m.path && m.path === g.cover_path; });
+  const origPaths = media.map(m => m.path).filter(Boolean), MAX_VIDEO = 45 * 1024 * 1024;
   const d = sheet(`<div class="sheet-body pad"><h2>Edit game page</h2><form class="form" id="pf" style="max-height:70vh;overflow:auto;padding-right:6px">
     <label>Logo (shown top right, optional)<input type="file" name="logo" accept="image/*"></label>
     <label>Tagline<input name="tagline" maxlength="140" value="${esc(p.tagline || '')}"></label>
     <label>Extra text under the description<textarea name="about" rows="4" maxlength="3000">${esc(p.about || '')}</textarea></label>
     <div><b style="font-size:13px">Photos and videos</b><div id="pmList" class="gp-ed-media"></div>
-      <label>Add photos<input type="file" name="media" accept="image/*" multiple></label>
+      <div id="pmDrop" class="gp-drop" tabindex="0" role="button">Drop photos or trailer videos here, or click to choose<small>Photos are shrunk for you. Videos: .mp4 or .webm up to 45 MB (big videos use a lot of bandwidth).</small>
+        <input type="file" name="media" accept="image/*,video/mp4,video/webm" multiple hidden></div>
+      <small class="hint">Use ◀ ▶ to change the order. The first one is what players see first. ★ makes a photo the store cover.</small>
       <label>Or add links, one per line (image, or .mp4 / .webm video)<textarea name="links" rows="2" placeholder="https://"></textarea></label></div>
     <label>Genres (comma separated)<input name="genres" value="${esc((p.genres || []).join(', '))}"></label>
     <label>Features (comma separated)<input name="features" value="${esc((p.features || []).join(', '))}"></label>
@@ -2632,10 +2622,31 @@ function openPageEditor(g, onDone) {
     <p class="hint" id="pmsg"></p>
     <div class="row" style="margin-top:0"><button type="button" class="btn grow" data-act="cancel">Cancel</button><button class="btn pri grow" id="psave">Save page</button></div></form></div>`, 'gp-ed');
   const list = d.querySelector('#pmList');
-  const draw = () => { list.innerHTML = media.length ? media.map((m, i) => `<span class="gp-edm">${m.type === 'video' || isVid(m.url) ? '<b>▶</b>' : `<img alt="" src="${esc(m.url)}">`}<button type="button" data-rm="${i}" aria-label="Remove">✕</button></span>`).join('') : '<small class="hint">No photos yet. The store cover is used.</small>'; };
+  const draw = () => { list.innerHTML = media.length ? media.map((m, i) => `<span class="gp-edm${m.cover ? ' cov' : ''}${m.file ? ' new' : ''}">${m.type === 'video' ? '<b>▶</b>' : `<img alt="" src="${esc(m.url)}">`}
+      <span class="gp-edc"><button type="button" data-mv="${i}:-1" aria-label="Move earlier"${i === 0 ? ' disabled' : ''}>◀</button><button type="button" data-mv="${i}:1" aria-label="Move later"${i === media.length - 1 ? ' disabled' : ''}>▶</button>${m.type !== 'video' && (m.file || m.path) ? `<button type="button" data-cv="${i}" aria-label="Use as store cover" title="Use as the store cover">★</button>` : ''}</span>
+      <button type="button" class="x" data-rm="${i}" aria-label="Remove">✕</button></span>`).join('') : '<small class="hint">No photos yet. The store cover is used.</small>'; };
+  const msgEl = d.querySelector('#pmsg');
+  const addFiles = files => {
+    for (const f of files) {
+      if (media.length >= 20) { msgEl.textContent = 'You can have up to 20 photos and videos.'; break; }
+      if (/^image\//.test(f.type)) media.push({ type: 'image', file: f, url: URL.createObjectURL(f), path: '' });
+      else if (/^video\/(mp4|webm)$/.test(f.type)) { if (f.size > MAX_VIDEO) msgEl.textContent = `${f.name} is over 45 MB. Host big videos elsewhere and add the link below.`; else media.push({ type: 'video', file: f, url: URL.createObjectURL(f), path: '' }); }
+      else msgEl.textContent = `${f.name} is not a photo or an .mp4 / .webm video.`;
+    }
+    draw();
+  };
+  const drop = d.querySelector('#pmDrop'), fin = drop.querySelector('input');
+  drop.addEventListener('click', e => { if (e.target !== fin) fin.click(); });
+  drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fin.click(); } });
+  fin.addEventListener('change', () => { addFiles([...fin.files]); fin.value = ''; });
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); addFiles([...(e.dataTransfer ? e.dataTransfer.files : [])]); });
   draw();
   d.addEventListener('click', e => {
     const r = e.target.closest('[data-rm]'); if (r) { media.splice(+r.dataset.rm, 1); draw(); return; }
+    const mv = e.target.closest('[data-mv]'); if (mv) { const [i, dir] = mv.dataset.mv.split(':').map(Number), j = i + dir; if (media[j]) { [media[i], media[j]] = [media[j], media[i]]; draw(); } return; }
+    const cv = e.target.closest('[data-cv]'); if (cv) { const i = +cv.dataset.cv; const on = !media[i].cover; media.forEach(m => { m.cover = false; }); media[i].cover = on; draw(); return; }
     if (e.target.closest('[data-act="cancel"]')) d.close();
   });
   d.querySelector('#pf').addEventListener('submit', async e => {
@@ -2646,37 +2657,41 @@ function openPageEditor(g, onDone) {
       const upImg = async (file, max, tag) => { const path = `${g.id}/page-${tag}-${Date.now()}-${made.length}.jpg`; await up('covers', path, await processCover(file, max), 'image/jpeg'); made.push(path); return pubUrl('covers', path); };
       let logo = p.logo || '';
       const lf = fd.get('logo'); if (lf && lf.size) logo = await upImg(lf, 600, 'logo');
-      for (const mf of fd.getAll('media')) if (mf && mf.size) media.push({ type: 'image', url: await upImg(mf, 1600, 'm') });
-      for (const u of lines(fd.get('links'))) if (safeUrl(u)) media.push({ type: isVid(u) ? 'video' : 'image', url: safeUrl(u) });
+      const outMedia = []; let coverPath = '';
+      for (const m of media) {
+        let url = m.url, path = m.path || '';
+        if (m.file) {
+          if (m.type === 'video') { path = `${g.id}/page-v-${Date.now()}-${made.length}.${/webm/.test(m.file.type) ? 'webm' : 'mp4'}`; await up('covers', path, m.file, m.file.type); made.push(path); url = pubUrl('covers', path); }
+          else { url = await upImg(m.file, 1600, 'm'); path = covPath(url); }
+        }
+        outMedia.push({ type: m.type, url }); if (m.cover && path && m.type !== 'video') coverPath = path;
+      }
+      for (const u of lines(fd.get('links'))) if (safeUrl(u) && outMedia.length < 20) outMedia.push({ type: isVid(u) ? 'video' : 'image', url: safeUrl(u) });
       const page = {
-        logo, tagline: val(fd, 'tagline'), about: val(fd, 'about'), media: media.slice(0, 20), genres: csv(fd.get('genres')), features: csv(fd.get('features')),
+        logo, tagline: val(fd, 'tagline'), about: val(fd, 'about'), media: outMedia.slice(0, 20), genres: csv(fd.get('genres')), features: csv(fd.get('features')),
         rating: { label: val(fd, 'rl'), text: val(fd, 'rt'), note: val(fd, 'rn') }, developer: val(fd, 'developer'), publisher: val(fd, 'publisher'), release: val(fd, 'release'),
         base: val(fd, 'base'), price: val(fd, 'price'), eula: String(fd.get('eula') || '').trim().slice(0, 8000),
         addons: lines(fd.get('addons')).map(l => { const [title, desc, img] = l.split('|').map(s => s.trim()); return { title: title || '', desc: desc || '', img: img || '' }; }).filter(a => a.title).slice(0, 30),
         faq: lines(fd.get('faq')).map(l => { const i = l.indexOf('|'); return i < 0 ? null : { q: l.slice(0, i).trim(), a: l.slice(i + 1).trim() }; }).filter(x => x && x.q).slice(0, 40)
       };
-      const { error } = await sb.from('games').update({ page }).eq('id', g.id);
+      const patch = { page }; if (coverPath && coverPath !== g.cover_path) patch.cover_path = coverPath;
+      const { error } = await sb.from('games').update(patch).eq('id', g.id);
       if (error) throw new Error(/page/.test(error.message) ? 'The database has no page column yet. Run setup-game-page.sql in the Supabase SQL editor, then try again.' : error.message);
-      g.page = page; d.close(); toast('Game page saved'); onDone && onDone();
+      const oldCover = g.cover_path; g.page = page; if (patch.cover_path) g.cover_path = patch.cover_path;
+      const keep = new Set(outMedia.map(m => covPath(m.url)).concat(g.cover_path || ''));
+      for (const op of origPaths) if (!keep.has(op) && op.startsWith(g.id + '/page-')) await rm('covers', op);
+      d.close(); toast('Game page saved'); onDone && onDone();
     } catch (err) { for (const m of made) await rm('covers', m); msg.textContent = err.message || 'Could not save.'; sv.disabled = false; }
   });
 }
 /* ---- Epic-style library, install dialogs, downloads panel, card menu and Manage dialog (desktop app) ---- */
-state.lf = state.lf || { q: '', inst: false, genres: new Set(), features: new Set(), open: { genre: true, feat: false } };
 const wantShortcut = new Set();
 const ownedG = g => isPlayed(g.id) || !!state.inst[g.id] || !!(state.dl[g.id] && DL_LIVE.includes(state.dl[g.id].status));
 function libKeep(g) {
-  const f = state.filter, lf = state.lf;
+  const f = state.filter;
   if (appApi && !ownedG(g)) return false;
   if (f === 'fav' && !state.favs.has(g.id)) return false;
   if (typeof f === 'string' && f.startsWith('col:') && !((prefs.cols || {})[f.slice(4)] || []).includes(g.id)) return false;
-  if (appApi) {
-    if (lf.q && !g.title.toLowerCase().includes(lf.q.toLowerCase())) return false;
-    if (lf.inst && !state.inst[g.id]) return false;
-    const p = P(g);
-    if (lf.genres.size && !(p.genres || []).some(x => lf.genres.has(x))) return false;
-    if (lf.features.size && !(p.features || []).some(x => lf.features.has(x))) return false;
-  }
   return true;
 }
 /* per-game achievements: five milestones worked out from how much you have played that game */
@@ -2704,14 +2719,6 @@ function lcGridHTML() {
   const list = libList(), rows = statsRows(), isList = state.layout === 'list';
   return { n: list.length, html: list.length ? list.map(g => lcardHTML(g, rows)).join('') : emptyState(state.filter === 'fav' ? 'fav' : 'all'), isList };
 }
-function lfHTML() {
-  const owned = libGames().filter(ownedG), lf = state.lf, p = g => P(g);
-  const uniq = k => [...new Set(owned.flatMap(g => p(g)[k] || []))].sort();
-  const sec = (key, name, k, set) => { const v = uniq(k); return `<details class="lf-sec" data-lfsec="${key}" ${lf.open[key] ? 'open' : ''}><summary>${name}</summary>${v.length ? v.map(x => `<label class="lf-chk"><input type="checkbox" data-lfset="${key}" value="${esc(x)}" ${set.has(x) ? 'checked' : ''}> ${esc(x)}</label>`).join('') : '<small class="hint">Nothing to filter by yet.</small>'}</details>`; };
-  return `<aside class="lf"><h3>Filters</h3><input id="lfq" type="search" placeholder="Title" value="${esc(lf.q)}" aria-label="Filter by title">
-    <label class="lf-row"><span>Installed (${owned.filter(g => state.inst[g.id]).length})</span><input type="checkbox" class="sw" id="lfinst" ${lf.inst ? 'checked' : ''}></label>
-    ${sec('genre', 'Genre', 'genres', lf.genres)}${sec('feat', 'Features', 'features', lf.features)}</aside>`;
-}
 function epicLibraryHTML() {
   const cols = Object.keys(prefs.cols || {}), f = state.filter, isList = state.layout === 'list', gr = lcGridHTML();
   const tab = (k, t) => `<button class="ltab ${f === k ? 'on' : ''}" data-tab="${esc(k)}">${esc(t)}</button>`;
@@ -2722,7 +2729,7 @@ function epicLibraryHTML() {
     <div class="lcw"><div class="lcm"><div class="lb"><button class="sortb" data-sort>Sort by: <b>${SORTS[state.sort]}</b> ${I.chevD}</button>
       <div class="lay"><button class="${isList ? '' : 'on'}" data-layout="grid" aria-label="Grid view">${I.grid}</button><button class="${isList ? 'on' : ''}" data-layout="list" aria-label="List view">${I.list}</button></div></div>
       <div id="lcCount" class="lc-count">${lcCountText(gr.n)}</div>
-      <div id="lcGrid" class="lgrid lcg ${isList ? 'list' : ''}">${gr.html}</div></div>${lfHTML()}</div>`;
+      <div id="lcGrid" class="lgrid lcg ${isList ? 'list' : ''}">${gr.html}</div></div></div>`;
 }
 const lcCountText = n => (n ? `Showing 1–${n} of ${n}` : 'Showing 0 of 0');
 function lcPaint() {
@@ -2741,13 +2748,6 @@ function lcLive() {
     el.style.setProperty('--p', dlPct(d) + '%'); const b = el.querySelector('.pl'); const g = gameById(id); if (b && g) { const t = lcBtn(g); const tmp = document.createElement('div'); tmp.innerHTML = t; if (tmp.firstChild && tmp.firstChild.textContent !== b.textContent) b.textContent = tmp.firstChild.textContent; }
   }
 }
-document.addEventListener('input', e => { if (e.target.id === 'lfq') { state.lf.q = e.target.value; lcPaint(); } });
-document.addEventListener('change', e => {
-  const t = e.target;
-  if (t.id === 'lfinst') { state.lf.inst = t.checked; lcPaint(); }
-  else if (t.dataset && t.dataset.lfset) { const set = t.dataset.lfset === 'genre' ? state.lf.genres : state.lf.features; t.checked ? set.add(t.value) : set.delete(t.value); lcPaint(); }
-});
-document.addEventListener('toggle', e => { const d = e.target; if (d && d.dataset && d.dataset.lfsec) state.lf.open[d.dataset.lfsec] = d.open; }, true);
 /* contextual actions on a card */
 async function lcAct(a, g) {
   if (a === 'play') play(g);
@@ -2891,11 +2891,29 @@ function openGameManage(g) {
 }
 /* ---- downloads: bottom-left button and a panel (there is no Downloads tab any more) ---- */
 let dlPanelEl = null;
-function dlPanelOpen() { if (dlPanelEl) return; dlPanelEl = document.createElement('div'); dlPanelEl.className = 'dlpanel'; dlPanelEl.setAttribute('role', 'dialog'); dlPanelEl.setAttribute('aria-label', 'Downloads'); dlSig = ''; dlPanelEl.innerHTML = dlHTML(); document.body.appendChild(dlPanelEl); dlPanelEl.addEventListener('click', e => { if (e.target.closest('[data-nav]')) dlPanelClose(); }); }
+function dlPanelOpen() { if (dlPanelEl) return; dlPanelEl = document.createElement('div'); dlPanelEl.className = 'dlpanel'; dlPanelEl.setAttribute('role', 'dialog'); dlPanelEl.setAttribute('aria-label', 'Downloads'); dlSig = ''; dlPanelEl.innerHTML = dlHTML(); document.body.appendChild(dlPanelEl); dlPanelEl.addEventListener('click', e => { if (e.target.closest('[data-nav],[data-dlp-close]')) dlPanelClose(); }); }
 function dlPanelClose() { if (dlPanelEl) { dlPanelEl.remove(); dlPanelEl = null; } }
 function dlPanelToggle() { dlPanelEl ? dlPanelClose() : dlPanelOpen(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && dlPanelEl && !document.querySelector('dialog[open]')) dlPanelClose(); });
 document.addEventListener('click', e => { if (e.target.closest('[data-nav]') && dlPanelEl) dlPanelClose(); }, true);
+
+/* ---- "What's new" after the launcher updates itself: the notes are kept when the update is found, then shown once on the new version ---- */
+let wnDone = false;
+function whatsNewInit() {
+  const cur = appInfo && appInfo.version; if (wnDone || !cur || !appApi || !appApi.update) return; wnDone = true;
+  const stash = r => { if (r && r.notes && r.version && (r.state === 'downloading' || r.state === 'ready')) { prefs.pendingNotes = { version: String(r.version), notes: String(r.notes).slice(0, 4000) }; store.set('prefs', prefs); } };
+  Promise.resolve(appApi.update.state && appApi.update.state()).then(stash).catch(() => {});
+  if (appApi.update.onState) appApi.update.onState(stash);
+  if (!prefs.seenVer) { prefs.seenVer = cur; store.set('prefs', prefs); return; }            // first run: nothing to tell yet
+  if (prefs.seenVer === cur) return;
+  const pn = prefs.pendingNotes; prefs.seenVer = cur; store.set('prefs', prefs);
+  if (pn && pn.version === cur && pn.notes) { prefs.pendingNotes = null; prefs.lastNotes = pn; store.set('prefs', prefs); setTimeout(() => showWhatsNew(cur, pn.notes), 1200); }
+  else setTimeout(() => toast('Launcher updated to version ' + cur), 1200);
+}
+function showWhatsNew(ver, notes) {
+  const d = sheet(`<div class="sheet-body pad wn"><h2>What's new in Jakxng Games Launcher</h2><p class="sub">You are on version ${esc(ver)}.</p><div class="wn-t">${esc(notes)}</div><div class="row"><button class="btn pri grow" data-act="ok">Got it</button></div></div>`, 'wn-d');
+  d.addEventListener('click', e => { if (e.target.closest('[data-act="ok"]')) d.close(); });
+}
 /* ---- launcher app: only games with a launcher build; install / update / uninstall ---- */
 const appApi = window.jakxngApp && window.jakxngApp.games ? window.jakxngApp : null;
 let appInfo = {};
@@ -2904,6 +2922,7 @@ const semNewer = (a, b) => { const x = String(a).split('.').map(Number), y = Str
 async function loadLauncherGames() {
   if (!appApi) return;
   try { appInfo = await appApi.info(); } catch {}
+  whatsNewInit();
   let { data: rows, error } = await sb.from('game_builds').select('*').eq('published', true).order('created_at', { ascending: false });
   state.builds = {};
   if (!error) cacheSet('builds', rows || []);
@@ -3109,17 +3128,28 @@ function dlRowHTML(i, feature) {
   }
   return `<div class="dli ${i.status}" data-dl="${esc(i.id)}">${i.status === 'done' ? `<span class="dl-tick">${DL_ICO.ok}</span>` : ''}${cover}<div class="dlm">${title}${label}${bar ? `<div class="insbar"><i style="width:${dlPct(i)}%"></i></div>` : ''}</div><div class="dlb2">${dlBtns(i)}</div></div>`;
 }
-const dlHist = [];                                              // the last minute of total speed, one sample a second, for the little graph
+const dlHist = [], dlHistR = [], dlHistW = [], dlHistO = [];                                              // the last minute of total speed, one sample a second, for the little graph
 let dlHistAt = 0;
 function dlSpark() {
-  const pts = dlHist.length ? dlHist : [0], max = Math.max(1, ...pts), W = 160, H = 38, n = 60;
+  const pts = dlHist.length ? dlHist : [0], max = Math.max(1, ...pts), W = 520, H = 84, n = 60;
   const xy = pts.map((v, k) => [((k + n - pts.length) / (n - 1)) * W, H - 3 - (v / max) * (H - 8)]);
   const line = xy.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
   return `<svg id="dlSpark" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="none" aria-hidden="true"><polygon points="${xy[0][0].toFixed(1)},${H} ${line} ${xy[xy.length - 1][0].toFixed(1)},${H}" fill="currentColor" opacity=".16"/><polyline points="${line}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 }
+const dlSum = (items, k) => items.reduce((n, i) => n + (i.status === 'active' ? i[k] || 0 : 0), 0);
+const dlRate = b => fmtSpeed(b) || '0 KB/s';
+const dlOpsTxt = n => (n >= 10 ? Math.round(n) : n.toFixed(1)) + ' files/s';
+function dlMini(pts, color) {
+  const a = pts.length ? pts : [0], max = Math.max(1, ...a), W = 250, H = 44, n = 60;
+  const xy = a.map((v, k) => [((k + n - a.length) / (n - 1)) * W, H - 3 - (v / max) * (H - 8)]), line = xy.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true" style="color:${color}"><polygon points="${xy[0][0].toFixed(1)},${H} ${line} ${xy[xy.length - 1][0].toFixed(1)},${H}" fill="currentColor" opacity=".16"/><polyline points="${line}" fill="none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+}
+const dlMiniRow = items => [['dlRd', 'Disk read', dlRate(dlSum(items, 'read')), dlHistR, '#2fbf71'], ['dlWr', 'Disk write', dlRate(dlSum(items, 'write')), dlHistW, '#e8a838'], ['dlOp', 'Files written', dlOpsTxt(dlSum(items, 'ops')), dlHistO, '#b36bff']]
+  .map(([id, t, v, h, c]) => `<div class="dlmini"><div><small>${t}</small><b id="${id}">${v}</b></div><span id="${id}Box">${dlMini(h, c)}</span></div>`).join('');
 function dlSample(items) {
   const now = Date.now(); if (now - dlHistAt < 1000) return; dlHistAt = now;
   dlHist.push(items.reduce((n, i) => n + (i.status === 'active' ? i.speed || 0 : 0), 0)); while (dlHist.length > 60) dlHist.shift();
+  for (const [h, k] of [[dlHistR, 'read'], [dlHistW, 'write'], [dlHistO, 'ops']]) { h.push(items.reduce((n, i) => n + (i.status === 'active' ? i[k] || 0 : 0), 0)); while (h.length > 60) h.shift(); }
 }
 function dlHTML() {
   const items = dlList(), live = items.filter(i => i.status !== 'done'), done = items.filter(i => i.status === 'done');
@@ -3127,11 +3157,15 @@ function dlHTML() {
   const sp = active.reduce((n, i) => n + (i.speed || 0), 0), left = live.filter(i => i.status !== 'error').reduce((n, i) => n + Math.max(0, (i.total || 0) - (i.done || 0)), 0);
   const act = live.some(i => i.status === 'active' || i.status === 'queued'), anyPaused = live.some(i => i.status === 'paused');
   const sec = (t, n, rows, extra = '') => `<h4 class="dlsec">${t}${n ? `<em>${n}</em>` : ''}${extra}</h4><div class="dlist">${rows}</div>`;
-  return `<div class="lh"><h1>Downloads</h1><div class="dlhb">${act ? `<button class="btn sm" data-dla="pauseAll">${DL_ICO.pause}<span>Pause all</span></button>` : ''}${anyPaused ? `<button class="btn sm" data-dla="resumeAll">${DL_ICO.play}<span>Resume all</span></button>` : ''}</div></div>
+  const pk = Math.max(0, ...dlHist, sp), eta = sp && left ? Math.ceil(left / sp) : null, running = active.length, waiting = live.filter(i => i.status === 'queued').length;
+  const panelStats = `<div class="dlgraph"><div class="dlg-top"><div><small>Download speed</small><b id="dlSpeed">${sp ? fmtSpeed(sp) : '0 KB/s'}</b></div>
+      <div class="dlg-r"><span><small>Peak</small><b id="dlPeak">${pk ? fmtSpeed(pk) : '0 KB/s'}</b></span><span><small>Still to get</small><b id="dlLeft">${left ? mb(left) : '0 MB'}</b></span><span><small>Time left</small><b id="dlEta">${eta ? fmtEta(eta).replace(' left', '') : '–'}</b></span></div></div>
+      <span id="dlSparkBox">${dlSpark()}</span><div class="dlg-ax"><span>1 minute ago</span><span>now</span></div></div>
+    <div class="dlminis" id="dlMinis">${dlMiniRow(items)}</div>`;
+  const head = `<div class="lh dlph"><div><h1>Downloads</h1><p class="dlsub" id="dlSub">${running ? `Installing ${running}` : 'Nothing installing'}${waiting ? ` · ${waiting} waiting` : ''} · <span id="dlCount">${live.filter(i => i.status !== 'error').length}</span> in the queue</p></div><div class="dlhb">${act ? `<button class="btn sm" data-dla="pauseAll">${DL_ICO.pause}<span>Pause all</span></button>` : ''}${anyPaused ? `<button class="btn sm" data-dla="resumeAll">${DL_ICO.play}<span>Resume all</span></button>` : ''}<button class="btn sm icon" data-dlp-close aria-label="Close downloads">✕</button></div></div>`;
+  return `${head}
     ${!items.length ? empty('Nothing downloading', 'When you install or update a game, it shows up here.', '<button class="btn" data-nav="store">Browse the Store</button>') : `
-    <div class="dlstats"><div class="dlst wide"><small>Download speed</small><div class="dlspd"><b id="dlSpeed">${sp ? fmtSpeed(sp) : '0 KB/s'}</b><span id="dlSparkBox">${dlSpark()}</span></div></div>
-      <div class="dlst"><small>In the queue</small><b id="dlCount">${live.filter(i => i.status !== 'error').length}</b></div>
-      <div class="dlst"><small>Still to download</small><b id="dlLeft">${left ? mb(left) : '0 MB'}</b></div></div>
+    ${panelStats}
     ${active.length ? `<h4 class="dlsec">Now downloading${active.length > 1 ? `<em>${active.length}</em>` : ''}</h4><div class="dlist">${active.map(i => dlRowHTML(i, true)).join('')}</div>` : ''}
     ${queued.length ? sec('Up next', queued.length, queued.map(i => dlRowHTML(i)).join('')) : ''}
     ${paused.length ? sec('Paused', paused.length, paused.map(i => dlRowHTML(i)).join('')) : ''}
@@ -3140,17 +3174,16 @@ function dlHTML() {
 }
 let dlSig = '';
 function dlRepaint() {
-  dlBadge(); fpPaint();
+  dlBadge(); fpPaint(); dlSample(dlList());
   if (state.view === 'store' && !state.query.trim() && !dlPanelEl) {
     const sg = dlList().map(i => i.id + ':' + i.status).join('|');
     if (sg !== sxSig) { sxSig = sg; const pane = document.querySelector('.pane'), top = pane ? pane.scrollTop : 0; renderPage(); if (pane) pane.scrollTop = top; }
     return;
   }
   if (state.view === 'library' && appApi) lcLive();
-  if (!dlPanelEl && (state.view !== 'downloads' || state.query.trim())) return;
+  if (!dlPanelEl) return;
   const items = dlList(), sig = items.map(i => i.id + ':' + i.status + ':' + i.queuePos).join('|');
-  if (dlPanelEl && sig !== dlSig) { dlSig = sig; dlPanelEl.innerHTML = dlHTML(); return; }
-  if (!dlPanelEl && (sig !== dlSig || !document.querySelector('.dli'))) { dlSig = sig; const pane = document.querySelector('.pane'), top = pane ? pane.scrollTop : 0; renderPage(); if (pane) pane.scrollTop = top; return; }
+  if (sig !== dlSig) { dlSig = sig; dlPanelEl.innerHTML = dlHTML(); return; }
   for (const i of items) {                       // same rows: only move the bars and texts, so buttons never shift under the mouse
     const row = document.querySelector(`.dli[data-dl="${CSS.escape(i.id)}"]`); if (!row) continue;
     const l = row.querySelector('.dll'), f = row.querySelector('.insbar i'), sz = row.querySelector('.dls'), pc = row.querySelector('.dlp');
@@ -3158,6 +3191,9 @@ function dlRepaint() {
   }
   const sp = items.reduce((n, i) => n + (i.status === 'active' ? i.speed || 0 : 0), 0), el = document.getElementById('dlSpeed'); if (el) el.textContent = sp ? fmtSpeed(sp) : '0 KB/s';
   dlSample(items); const box = document.getElementById('dlSparkBox'); if (box) box.innerHTML = dlSpark();
+  if (document.getElementById('dlMinis')) for (const [id, v, h, c] of [['dlRd', dlRate(dlSum(items, 'read')), dlHistR, '#2fbf71'], ['dlWr', dlRate(dlSum(items, 'write')), dlHistW, '#e8a838'], ['dlOp', dlOpsTxt(dlSum(items, 'ops')), dlHistO, '#b36bff']]) { const a = document.getElementById(id), b = document.getElementById(id + 'Box'); if (a) a.textContent = v; if (b) b.innerHTML = dlMini(h, c); }
+  const pkEl = document.getElementById('dlPeak'); if (pkEl) { const pk = Math.max(0, ...dlHist, sp); pkEl.textContent = pk ? fmtSpeed(pk) : '0 KB/s'; }
+  const etaEl = document.getElementById('dlEta'); if (etaEl) { const lf2 = items.filter(i => i.status !== 'done' && i.status !== 'error').reduce((n, i) => n + Math.max(0, (i.total || 0) - (i.done || 0)), 0); etaEl.textContent = sp && lf2 ? fmtEta(Math.ceil(lf2 / sp)).replace(' left', '') : '–'; }
   const left = items.filter(i => i.status !== 'done' && i.status !== 'error').reduce((n, i) => n + Math.max(0, (i.total || 0) - (i.done || 0)), 0), lf = document.getElementById('dlLeft'); if (lf) lf.textContent = left ? mb(left) : '0 MB';
 }
 async function dlAction(a, id) {
@@ -4079,13 +4115,6 @@ function openEditor(mode, g, onDone) {
   return d;
 }
 
-function adminGamesHTML() {
-  const rows = state.games.map(g => `<div class="li" data-id="${esc(g.id)}">
-    <div class="thumb" style="${coverBg(g)}">${coverInner(g)}</div>
-    <div class="li-main"><strong>${esc(g.title)}</strong><span class="sub" style="margin:0">v${g.version}</span></div>
-    <div class="li-act"><button class="btn sm" data-act="edit">Edit</button><button class="btn sm" data-act="newver">New version</button></div></div>`).join('');
-  return `<button class="btn pri" data-act="new" style="width:100%">Add a game</button><div class="list">${rows || '<p class="sub">No games yet.</p>'}</div>`;
-}
 const featMsg = m => (/featured/.test(m) ? 'The database has no featured column yet. Run this in the Supabase SQL editor, then try again: alter table games add column featured boolean not null default false;' : m);
 function adminBannerHTML() {
   const list = [...state.games].sort(byTitle), n = state.games.filter(g => g.featured).length;
@@ -6885,7 +6914,6 @@ document.addEventListener('click', e => {
   if (dlPanelEl && !q('.dlpanel') && !q('#navDl') && !q('#menu')) dlPanelClose();
   if ((el = q('[data-dlp]'))) { dlPanelToggle(); return; }
   if ((el = q('[data-lc]'))) { const row = el.closest('[data-lid]'), g = row && gameById(row.dataset.lid); if (g) lcAct(el.dataset.lc, g, el); return; }
-  if ((el = q('[data-lfsec]'))) { return; }
   if ((el = q('[data-act="newcol"]'))) { newCollection(); return; }
   if ((el = q('[data-play]'))) { const g = gameById(el.dataset.play); if (g) play(g, state.view === 'web' && !!(g.game_url || g.game_path)); return; } // no confirmation, starts right away
   if ((el = q('[data-menu]'))) { const g = gameById(el.dataset.menu); if (g) gameMenu(el, g); return; }

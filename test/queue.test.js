@@ -134,3 +134,25 @@ test('progress after pausing is ignored', async () => {
   const h = harness(); h.q.add(g('a')); h.q.pause('a'); const r = h.runs[0];
   r.onProgress({ phase: 'download', done: 99, total: 100, speed: 7 }); assert.equal(h.q.get('a').speed, 0);
 });
+
+test('works out disk read, write and files per second from the progress', async () => {
+  let t = 0; const h = harness({ now: () => t }); h.q.add(g('a')); const r = h.runs[0];
+  const at = (ms, p) => { t = ms; r.onProgress(p); };
+  at(0, { phase: 'download', done: 0, total: 1000 }); at(1000, { phase: 'download', done: 600, total: 1000 }); at(2000, { phase: 'download', done: 1000, total: 1000, speed: 400 });
+  let s = h.q.get('a');
+  assert.ok(s.write > 300 && s.read === 0, 'downloading writes to disk and reads nothing: ' + JSON.stringify([s.read, s.write]));
+  at(3000, { phase: 'verify', done: 0, total: 1000 }); at(4000, { phase: 'verify', done: 1000, total: 1000 });
+  s = h.q.get('a'); assert.ok(s.read > 400 && s.write === 0, 'verifying reads and writes nothing: ' + JSON.stringify([s.read, s.write]));
+  at(5000, { phase: 'unpack', done: 0, total: 4000 }); at(5000, { phase: 'unpack', files: 0 }); at(6000, { phase: 'unpack', done: 2000, total: 4000, files: 30 });
+  s = h.q.get('a'); assert.ok(s.write > 1000, 'unpacking writes the files'); assert.ok(s.read > 200 && s.read < s.write, 'and reads the smaller zip: ' + s.read + ' vs ' + s.write); assert.ok(s.ops > 10, 'files a second: ' + s.ops);
+  at(7000, { phase: 'finish', done: 1, total: 1 }); s = h.q.get('a'); assert.equal(s.read + s.write + s.ops, 0, 'nothing is counted once it is idle');
+  r.resolve({ version: '1.0.0', bytes: 5 }); await tick(); assert.deepEqual([h.q.get('a').read, h.q.get('a').write], [0, 0]);
+});
+
+test('unpacking reports every file written, so the page can show files per second', async () => {
+  const fs = require('fs'), os = require('os'), path = require('path'); const { extractZip } = require('../zip'); const { makeZip } = require('./helpers');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jgl-ofile-')), zf = path.join(dir, 'a.zip');
+  fs.writeFileSync(zf, makeZip([{ name: 'index.html', data: 'x' }, { name: 'a/b.txt', data: 'yy' }, { name: 'c.txt', data: 'zzz' }]));
+  const seen = []; await extractZip(zf, path.join(dir, 'out'), { onFile: n => seen.push(n) });
+  assert.deepEqual(seen, [1, 2, 3]);
+});

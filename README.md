@@ -194,3 +194,9 @@ Double-click `release.bat` (or run `node tools/release.js`). It checks that `.gi
 - **Library** only lists games you have got or installed. **Install** asks for the folder, then the licence (once per game). Folders must be on a drive inside the computer: USB/portable drives, memory cards and network shares are refused (`drives.js`).
 - Card colour fills in left to right as a game downloads. The **Downloads** button is bottom-left (there is no Downloads tab).
 - Card menu: Manage (Verify, Auto Update, Priority Downloads, desktop shortcut, open install folder, Uninstall, Launch Options).
+
+## Also in v2.2
+- **Downloads panel** shows real disk numbers: Disk read, Disk write and Files written per second. The installer measures them while it downloads, checks and unpacks (`queue.js`).
+- **Game page editor**: drag photos or .mp4/.webm trailers (up to 45 MB) onto the box, reorder with the arrows, press the star to make a photo the store cover. Removed photos are deleted from storage.
+- **What's new**: when the launcher updates itself, its release notes are shown once on the first start of the new version.
+- Old unused code from the earlier layout was removed (page-style Downloads view, filter panel, unused helpers).

@@ -127,7 +127,7 @@ function writeEntry({ file, fh, localOff, e, target, signal, onBytes }) {
   })();
 }
 
-async function extractZip(file, dest, { signal, onProgress, maxTotal, maxFiles, stripWrapper } = {}) {
+async function extractZip(file, dest, { signal, onProgress, onFile, maxTotal, maxFiles, stripWrapper } = {}) {
   const entries = await listEntries(file);
   const { items, strip, total } = prepareEntries(entries, { maxTotal, maxFiles, stripWrapper });
   await fsp.mkdir(dest, { recursive: true });
@@ -144,6 +144,7 @@ async function extractZip(file, dest, { signal, onProgress, maxTotal, maxFiles, 
       await fsp.mkdir(path.dirname(target), { recursive: true });
       await writeEntry({ file, fh, localOff: it.e.off, e: it.e, target, signal, onBytes: n => { done += n; if (onProgress) onProgress(done, total); } });
       manifest[segs.join('/')] = [it.e.crc, it.e.usize];
+      if (onFile) onFile(Object.keys(manifest).length);
     }
   } finally { await fh.close(); }
   return { files: items.filter(i => !i.isDir).length, bytes: done, strippedWrapper: strip, manifest };

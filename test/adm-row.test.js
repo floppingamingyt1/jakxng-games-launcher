@@ -2,6 +2,7 @@ const {chromium}=require('playwright');const fs=require('fs'),path=require('path
 (async()=>{const b=await chromium.launch();let ok=0,bad=0;const t=(n,c)=>{c?ok++:bad++;console.log(c?'ok  -':'FAIL-',n)};
 const ctx=await b.newContext({viewport:{width:1280,height:800}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 const initFn=()=>{
+ try{if(!localStorage.getItem('played'))localStorage.setItem('played','["g1"]')}catch(e){}
  window.jakxngApp={isApp:true,info:async()=>({version:'0.1.2',downloadUrl:'x'}),installed:async()=>[],openFolder(){},toggleFullscreen(){},auth:{verified:async()=>({state:'online'}),cleared:async()=>({state:'none'}),status:async()=>({state:'online'})},games:{play:async()=>({ok:true}),running:async()=>[],setAuth:async()=>true,onClosed:()=>()=>{},install:async()=>({ok:true}),cancel(){},uninstall:async()=>({ok:true}),onProgress:()=>()=>{}},update:{state:async()=>({state:'idle'}),onState:()=>()=>{},check(){},install(){}},captures:{list:async()=>[],remove:async()=>true,reveal:async()=>true,onAdded:()=>()=>{}}};
  const now=Date.now(),iso=h=>new Date(now-h*36e5).toISOString();
  const DB={
@@ -24,7 +25,7 @@ const routeFn=r=>{if(r.request().url().startsWith('https://discall.pages.dev/'))
 await p.addInitScript(initFn);
 await ctx.route('**/*',routeFn);
 await p.goto('http://app.test/');await p.waitForTimeout(2200);
-await p.evaluate(()=>{const c=[...document.querySelectorAll('#page .card, #page [data-id]')].find(x=>/The Siege/.test(x.innerText));if(c)c.click()});await p.waitForTimeout(700);
+await p.evaluate(()=>{const c=[...document.querySelectorAll('#page .lc h3, #page .card h3')].find(x=>/The Siege/.test(x.innerText));if(c)c.click()});await p.waitForTimeout(700);
 const r=await p.evaluate(()=>{const row=document.querySelector('.row.adm');if(!row)return null;const bs=[...row.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect();return [b.textContent.trim(),Math.round(r.width),Math.round(r.height)]});const cs=getComputedStyle(row);return {display:cs.display,h:Math.round(row.getBoundingClientRect().height),bs}});
 console.log(JSON.stringify(r));
 t('the Edit and Upload buttons are normal-sized, not giant tiles',!!r&&r.display==='flex'&&r.h<80&&r.bs.every(b=>b[2]<50));

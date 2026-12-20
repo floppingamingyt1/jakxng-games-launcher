@@ -100,7 +100,7 @@ async function installGame({ gamesDir, tmpDir, opts, launcherVersion = '0.0.0', 
       manifest = {};
       for (const z of zips) {
         onProgress({ id, phase: 'unpack', done: 0, total: 1 });
-        const r = await extractZip(z, staging, { signal: ac.signal, onProgress: (d, t) => onProgress({ id, phase: 'unpack', done: d, total: t }) });
+        const r = await extractZip(z, staging, { signal: ac.signal, onProgress: (d, t) => onProgress({ id, phase: 'unpack', done: d, total: t }), onFile: n => onProgress({ id, phase: 'unpack', files: n }) });
         Object.assign(manifest, r.manifest);
       }
       for (const z of zips) await fsp.rm(z, { force: true });
